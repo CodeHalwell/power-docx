@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Type
 
 from power_docx.api import Document
+from power_docx.layout import ContentBox, PageSize
 
 if TYPE_CHECKING:
     from power_docx.opc.part import Part
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 __version__ = "2.0.0"
 
 
-__all__ = ["Document"]
+__all__ = ["ContentBox", "Document", "PageSize"]
 
 
 # -- register custom Part classes with opc package reader --

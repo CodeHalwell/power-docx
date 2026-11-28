@@ -1,117 +1,103 @@
 # Page-Aware Layout
 
 Word documents use **flow layout**: unlike PowerPoint's fixed canvas, content
-reflows across pages based on each section's **text column** (page dimensions
-minus margins and gutter) and pagination rules.
+reflows across pages based on each section's **text column** (`ContentBox` —
+page dimensions minus margins and binding gutter) and pagination rules.
 
-Designing programmatically without checking the text column produces the most
-common agent-generated `.docx` bugs: tables spilling into the right margin,
-images clipped at the page edge, orphan headings stranded at the bottom of a
-page, and awkward whitespace before large tables.
+## 1. Inspect the active text column (`ContentBox`)
 
-## 1. Always compute the section's text column first
+Every `Document` and `Section` exposes read-only geometry properties that never
+mutate XML:
 
 ```python
-from power_docx import Document
-from power_docx.shared import Emu, Inches
-
-def text_column_width(section) -> Emu:
-    """Usable horizontal width inside a section's margins and gutter."""
-    return Emu(
-        (section.page_width or 0)
-        - (section.left_margin or 0)
-        - (section.right_margin or 0)
-        - (section.gutter or 0)
-    )
-
-def text_column_height(section) -> Emu:
-    """Usable vertical body height inside a section's top and bottom margins."""
-    return Emu(
-        (section.page_height or 0)
-        - (section.top_margin or 0)
-        - (section.bottom_margin or 0)
-    )
+from power_docx import ContentBox, Document, PageSize
+from power_docx.shared import Inches
 
 doc = Document()
+# default.docx starts with US Letter and 1.25" L/R margins (6.0" column).
+# Normalize explicitly with PageSize + set_margins:
 sec = doc.sections[0]
-# default.docx starts with 1.25" L/R margins (6.0" column). Normalize explicitly:
-sec.left_margin = Inches(1.0)
-sec.right_margin = Inches(1.0)
-sec.top_margin = Inches(1.0)
-sec.bottom_margin = Inches(1.0)
+sec.set_page_size(PageSize.LETTER).set_margins(all=Inches(1.0))
 
-col_w = text_column_width(sec)   # 6.5" on US Letter
-col_h = text_column_height(sec)  # 9.0" on US Letter
+box = doc.content_box          # active (last) section's ContentBox
+col_w = doc.content_width      # 6.5" (Emu)
+col_h = doc.content_height     # 9.0" (Emu)
+
+# Derived layout helpers on ContentBox
+half_w = box.fraction(0.5)
+inner = box.inset(x=Inches(0.25))
+fits = box.fits_width(Inches(6.0))
+clamped_w, clamped_h = box.clamp_size(Inches(10.0), Inches(5.0))
+
+# Standalone calculation without a Document
+a4_box = ContentBox.from_page(PageSize.A4.width, PageSize.A4.height, margins=Inches(1.0))
 ```
 
-### Standard page sizes at a glance
+### Standard `PageSize` presets
 
-| Paper | Size | With `1.0"` margins | With `0.75"` margins |
+| Preset | Portrait size | With `1.0"` margins | With `0.75"` margins |
 |---|---|---|---|
-| US Letter (portrait) | `8.5" x 11.0"` | `6.5" x 9.0"` | `7.0" x 9.5"` |
-| US Letter (landscape) | `11.0" x 8.5"` | `9.0" x 6.5"` | `9.5" x 7.0"` |
-| A4 (portrait) | `210 mm x 297 mm` (`8.27" x 11.69"`) | `159 mm x 246 mm` | `172 mm x 259 mm` |
-| A4 (landscape) | `297 mm x 210 mm` | `246 mm x 159 mm` | `259 mm x 172 mm` |
+| `PageSize.LETTER` | `8.5" x 11.0"` | `6.5" x 9.0"` | `7.0" x 9.5"` |
+| `PageSize.LETTER.landscape` | `11.0" x 8.5"` | `9.0" x 6.5"` | `9.5" x 7.0"` |
+| `PageSize.A4` | `210 mm x 297 mm` | `159.2 mm x 246.2 mm` | `171.9 mm x 258.9 mm` |
+| `PageSize.A4.landscape` | `297 mm x 210 mm` | `246.2 mm x 159.2 mm` | `258.9 mm x 171.9 mm` |
+| `PageSize.LEGAL` | `8.5" x 14.0"` | `6.5" x 12.0"` | `7.0" x 12.5"` |
+| `PageSize.TABLOID` | `11.0" x 17.0"` | `9.0" x 15.0"` | `9.5" x 15.5"` |
+| `PageSize.EXECUTIVE` | `7.25" x 10.5"` | `5.25" x 8.5"` | `5.75" x 9.0"` |
+| `PageSize.A3` / `PageSize.A5` | `297x420` / `148x210 mm` | — | — |
+
+You can also resolve presets by name via `PageSize.from_name("A4")` or pass a
+string directly to `section.set_page_size("A4")`.
 
 ## 2. Size tables strictly to the text column
 
-Compute column widths as proportions of `text_column_width(section)` so they
-never overflow, and apply them to both `table.columns[i].width` and every
-`cell.width` with `table.autofit = False`:
+Pass `col_ratios` (or `col_widths` / `width`) directly to `doc.add_table(...)`,
+or call `table.fit_to_width(doc.content_width)` on an existing table. These
+helpers set `table.autofit = False`, update `<w:tblGrid>`, update every cell's
+`<w:tcW>` (including merged spans), and update `<w:tblW>` using exact integer
+twip apportionment so widths round-trip with zero drift:
 
 ```python
 from power_docx import Document
-from power_docx.shared import Emu
-
-def add_fitted_table(doc, section, col_weights, style="Table Grid"):
-    """Create a 1-row table whose columns sum to the section's text column."""
-    total_weight = sum(col_weights)
-    col_w = Emu(
-        section.page_width
-        - section.left_margin
-        - section.right_margin
-        - (section.gutter or 0)
-    )
-    widths = [Emu(int(col_w * (w / total_weight))) for w in col_weights]
-    # Give any integer-rounding remainder to the last column
-    widths[-1] = Emu(col_w - sum(widths[:-1]))
-
-    table = doc.add_table(rows=1, cols=len(widths), style=style)
-    table.autofit = False
-    for idx, width in enumerate(widths):
-        table.columns[idx].width = width
-        table.rows[0].cells[idx].width = width
-    return table, widths
-```
-
-For wide tables with 6+ columns, switch to a **landscape section** rather than
-cramming tiny columns onto a portrait page:
-
-```python
-from power_docx import Document
-from power_docx.enum.section import WD_ORIENT, WD_SECTION
+from power_docx.shared import Inches
 
 doc = Document()
-sec = doc.add_section(WD_SECTION.NEW_PAGE)
-sec.orientation = WD_ORIENT.LANDSCAPE
-sec.page_width, sec.page_height = sec.page_height, sec.page_width
-sec.header.is_linked_to_previous = False
+doc.sections[0].set_margins(all=Inches(1.0))
+
+# Proportional columns summing exactly to doc.content_width (6.5")
+table = doc.add_table(rows=2, cols=3, style="Table Grid", col_ratios=[1, 2, 1])
+
+# Or compute widths explicitly via ContentBox / distribute_widths
+widths = doc.content_box.column_widths([1, 3, 2], align_twips=True)
+table2 = doc.add_table(rows=2, cols=3, style="Table Grid", col_widths=widths)
+
+# Shrink an overflowing table back into the column while preserving proportions
+table2.fit_to_width(doc.content_width)
+```
+
+For wide tables with 6+ columns, switch to a **landscape section** in one call:
+
+```python
+from power_docx import Document
+
+doc = Document()
+wide = doc.add_landscape_section(link_headers_and_footers=False)
+wide_table = doc.add_table(rows=2, cols=6, style="Table Grid", col_ratios=[1, 1, 1, 2, 2, 2])
 ```
 
 ## 3. Clamp images to the text column
 
-Always bound picture width by `text_column_width(section)` (and leave extra
-margin when placing inside a table cell):
+Pass `fit_to_width=True` to clamp oversized images proportionally to
+`doc.content_width` without upscaling small images, or pass explicit
+`max_width` / `max_height` bounds:
 
 ```python
 from power_docx import Document
-from power_docx.shared import Emu, Inches
+from power_docx.shared import Inches
 
 doc = Document()
-sec = doc.sections[0]
-max_w = Emu(sec.page_width - sec.left_margin - sec.right_margin - (sec.gutter or 0))
-desired_w = Inches(6.0)
-doc.add_picture("chart.png", width=min(desired_w, max_w))
+doc.add_picture("chart.png", fit_to_width=True)
+doc.add_picture("tall-diagram.png", fit_to_width=True, max_height=Inches(5.0))
 ```
 
 ## 4. Pagination hygiene
@@ -140,7 +126,7 @@ for level in (1, 2, 3):
 ## 5. Round-trip verification
 
 Before declaring a generated `.docx` done, reload it from disk (or `BytesIO`)
-and verify the structure and dimensions:
+and verify structure and dimensions:
 
 ```python
 from io import BytesIO
@@ -155,17 +141,10 @@ def verify_round_trip(doc) -> Document:
 
 ## Roadmap note
 
-`power-docx` is actively building first-class page-aware primitives on top of
-this core API (see `ROADMAP.md`):
+Upcoming phases build directly on Phase 2's geometry model (see `ROADMAP.md`):
 
-- **Phase 2 (`2.2.0`)**: `layout.py` section content box,
-  `Document.content_width`, column-safe `add_picture`, table column-width
-  helpers.
 - **Phase 3 (`2.3.0`)**: `document.lint()`, `tidy()`, `audit()`, and
   `power-docx lint` CLI.
 - **Phase 4 (`2.4.0`)**: Pillow-backed font registry and line/page estimator.
 - **Phase 5–7 (`2.5.0`–`2.7.0`)**: declarative `compose.from_spec`,
   `DesignTokens`, and `render.py` / `power-docx review`.
-
-Until those phases ship, use the verified helpers above against the current
-`power_docx` API.

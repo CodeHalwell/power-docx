@@ -74,37 +74,30 @@ owns its own page size, orientation, margins, gutter, and header/footer
 definitions.
 
 ```python
-from power_docx import Document
-from power_docx.enum.section import WD_ORIENT, WD_SECTION
+from power_docx import Document, PageSize
 from power_docx.shared import Inches
 
 doc = Document()
 sec = doc.sections[0]
 
-# Standard US Letter with 1.0" margins (usable text column = 6.5")
-sec.page_width = Inches(8.5)
-sec.page_height = Inches(11.0)
-sec.top_margin = Inches(1.0)
-sec.bottom_margin = Inches(1.0)
-sec.left_margin = Inches(1.0)
-sec.right_margin = Inches(1.0)
-sec.gutter = Inches(0.0)
+# Configure standard US Letter (or PageSize.A4, "A4", etc.) and 1.0" margins -> 6.5" column
+sec.set_page_size(PageSize.LETTER).set_margins(all=Inches(1.0), gutter=Inches(0.0))
 sec.header_distance = Inches(0.5)
 sec.footer_distance = Inches(0.5)
+print(sec.content_width.inches, sec.content_height.inches)   # 6.5, 9.0
 ```
 
 > **Default template trap:** A brand-new `Document()` starts with US Letter
 > (`8.5" x 11.0"`), `1.0"` top/bottom margins, and **`1.25"`** left/right
-> margins — giving a **`6.0"`** text column unless you adjust the margins.
+> margins — giving `doc.content_width == Inches(6.0)` until you call
+> `set_margins(...)`.
 
-### Adding a new section and switching orientation
+### Adding sections and switching orientation
 
-`doc.add_section(start_type=WD_SECTION.NEW_PAGE)` starts a new section. Valid
-`WD_SECTION` start types are `NEW_PAGE`, `CONTINUOUS`, `EVEN_PAGE`, `ODD_PAGE`,
-and `NEW_COLUMN`.
-
-Setting `section.orientation = WD_ORIENT.LANDSCAPE` **does not** automatically
-swap `page_width` and `page_height` — you must swap them yourself:
+Use `doc.add_landscape_section(...)`, `doc.add_portrait_section(...)`,
+`doc.add_continuous_section(...)`, or `doc.add_section(..., orientation=...,
+page_size=..., link_headers_and_footers=False)`. These helpers swap
+`page_width`/`page_height` idempotently so you never rotate a page halfway:
 
 ```python
 from power_docx import Document
@@ -113,16 +106,19 @@ from power_docx.enum.section import WD_ORIENT, WD_SECTION
 doc = Document()
 doc.add_paragraph("Portrait section content.")
 
-# Start a landscape section on a new page
-wide = doc.add_section(WD_SECTION.NEW_PAGE)
-wide.orientation = WD_ORIENT.LANDSCAPE
-wide.page_width, wide.page_height = wide.page_height, wide.page_width
+# Start a landscape section on a new page with independent headers/footers
+wide = doc.add_landscape_section(link_headers_and_footers=False)
 doc.add_paragraph("Wide table goes here.")
 
+# Start a continuous section (no page break)
+cont = doc.add_continuous_section()
+
 # Return to portrait on the next page
-back = doc.add_section(WD_SECTION.NEW_PAGE)
-back.orientation = WD_ORIENT.PORTRAIT
-back.page_width, back.page_height = back.page_height, back.page_width
+back = doc.add_portrait_section(link_headers_and_footers=False)
+
+# Or flip an existing section idempotently
+back.set_orientation(WD_ORIENT.PORTRAIT)
+other = doc.add_section(WD_SECTION.ODD_PAGE, page_size="A4")
 ```
 
 ### Section-scoped content iteration

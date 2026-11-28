@@ -77,6 +77,7 @@ User Guide
    user/tables
    user/text
    user/sections
+   user/layout
    user/hdrftr
    user/api-concepts
    user/styles-understanding

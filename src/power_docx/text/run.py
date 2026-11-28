@@ -61,6 +61,9 @@ class Run(StoryChild):
         image_path_or_stream: str | IO[bytes],
         width: int | Length | None = None,
         height: int | Length | None = None,
+        *,
+        max_width: int | Length | None = None,
+        max_height: int | Length | None = None,
     ) -> InlineShape:
         """Return |InlineShape| containing image identified by `image_path_or_stream`.
 
@@ -75,10 +78,16 @@ class Run(StoryChild):
         ratio of the image. The native size of the picture is calculated using the dots-
         per-inch (dpi) value specified in the image file, defaulting to 72 dpi if no
         value is specified, as is often the case.
+
+        If `max_width` and/or `max_height` are given, the resulting inline shape is
+        proportionally scaled down whenever it exceeds those bounds (never upscaled).
         """
         inline = self.part.new_pic_inline(image_path_or_stream, width, height)
         self._r.add_drawing(inline)
-        return InlineShape(inline)
+        shape = InlineShape(inline)
+        if max_width is not None or max_height is not None:
+            shape.fit_to(max_width=max_width, max_height=max_height)
+        return shape
 
     def add_tab(self) -> None:
         """Add a ``<w:tab/>`` element at the end of the run, which Word interprets as a

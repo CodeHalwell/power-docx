@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator, cast, overload
+from typing import TYPE_CHECKING, Iterator, Sequence, cast, overload
 
 from typing_extensions import TypeAlias
 
@@ -11,7 +11,7 @@ from power_docx.enum.style import WD_STYLE_TYPE
 from power_docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from power_docx.oxml.simpletypes import ST_Merge
 from power_docx.oxml.table import CT_TblGridCol
-from power_docx.shared import Inches, Parented, StoryChild, lazyproperty
+from power_docx.shared import Emu, Inches, Parented, StoryChild, lazyproperty
 
 if TYPE_CHECKING:
     import power_docx.types as t
@@ -148,6 +148,88 @@ class Table(StoryChild):
         return self
 
     @property
+    def column_widths(self) -> tuple[Length | None, ...]:
+        """Tuple of grid-column widths (in EMU, or |None| when unset) for this table.
+
+        Read-only; does not mutate XML.
+        """
+        return tuple(col.width for col in self.columns)
+
+    def fit_to_width(
+        self,
+        total_width: int | Length,
+        *,
+        ratios: Sequence[float] | None = None,
+        autofit: bool = False,
+    ) -> Table:
+        """Resize columns proportionally so their widths sum to *total_width*.
+
+        When *ratios* is omitted, existing positive grid-column widths are used
+        as weights (preserving relative proportions when shrinking an
+        overflowing table), falling back to equal widths when any column width
+        is unset.  Widths are apportioned in integer twips so they round-trip
+        cleanly through ``<w:gridCol>`` and ``<w:tcW>`` without exceeding
+        *total_width*.  Returns ``self``.
+        """
+        from power_docx.layout import distribute_widths
+
+        col_count = self._column_count
+        if col_count == 0:
+            raise ValueError("cannot fit a table with 0 columns")
+        if ratios is not None:
+            if len(ratios) != col_count:
+                raise ValueError(
+                    f"expected {col_count} column ratios, got {len(ratios)}"
+                )
+            weights: int | Sequence[float] = ratios
+        else:
+            existing = self.column_widths
+            if all(w is not None and int(w) > 0 for w in existing):
+                weights = [float(int(w)) for w in existing if w is not None]
+            else:
+                weights = col_count
+
+        widths = distribute_widths(total_width, weights, align_twips=True)
+        return self.set_column_widths(widths, autofit=autofit)
+
+    def set_column_widths(
+        self,
+        widths: Sequence[int | Length],
+        *,
+        autofit: bool = False,
+    ) -> Table:
+        """Apply explicit *widths* to grid columns, cells, and ``<w:tblW>``.
+
+        Sets ``table.autofit = autofit`` (default ``False`` -> fixed layout),
+        updates every ``<w:gridCol>``, updates every physical ``<w:tc>`` across
+        all rows (summing spanned columns for horizontally merged cells and
+        respecting ``grid_cols_before``), and sets ``<w:tblW>`` to the sum of
+        *widths*.  Returns ``self``.
+        """
+        col_count = self._column_count
+        if len(widths) != col_count:
+            raise ValueError(f"expected {col_count} column widths, got {len(widths)}")
+        emu_widths = [Emu(int(w)) for w in widths]
+        if any(int(w) <= 0 for w in emu_widths):
+            raise ValueError(f"all column widths must be > 0, got {[int(w) for w in emu_widths]}")
+
+        self.autofit = autofit
+        for col, width in zip(self.columns, emu_widths):
+            col.width = width
+
+        for tr in self._tbl.tr_lst:
+            col_idx = tr.grid_before
+            for tc in tr.tc_lst:
+                span = tc.grid_span
+                span_end = min(col_idx + span, col_count)
+                if col_idx < span_end:
+                    tc.width = Emu(sum(int(w) for w in emu_widths[col_idx:span_end]))
+                col_idx += span
+
+        self.width = Emu(sum(int(w) for w in emu_widths))
+        return self
+
+    @property
     def table_direction(self) -> WD_TABLE_DIRECTION | None:
         """Member of :ref:`WdTableDirection` indicating cell-ordering direction.
 
@@ -159,6 +241,32 @@ class Table(StoryChild):
     @table_direction.setter
     def table_direction(self, value: WD_TABLE_DIRECTION | None):
         self._element.bidiVisual_val = value
+
+    @property
+    def total_width(self) -> Length | None:
+        """Total width of this table in EMU, or |None| if undetermined.
+
+        Returns the sum of grid-column widths when every column has an explicit
+        width, otherwise falls back to :attr:`width` (``<w:tblW>``).  Read-only;
+        does not mutate XML.
+        """
+        col_widths = self.column_widths
+        if col_widths and all(w is not None for w in col_widths):
+            return Emu(sum(int(w) for w in col_widths if w is not None))
+        return self.width
+
+    @property
+    def width(self) -> Length | None:
+        """Explicit ``<w:tblW>`` width of this table in EMU, or |None| when unset/auto.
+
+        Assigning a |Length| sets ``<w:tblW w:type="dxa">``; assigning |None|
+        removes ``<w:tblW>``.
+        """
+        return self._tblPr.width
+
+    @width.setter
+    def width(self, value: int | Length | None) -> None:
+        self._tblPr.width = None if value is None else Emu(int(value))
 
     @property
     def _cells(self) -> list[_Cell]:

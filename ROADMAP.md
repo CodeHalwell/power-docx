@@ -109,11 +109,11 @@ Ship the canonical usage guide *inside the package*, the power-pptx way.
 The docx equivalent of power-pptx's `BBox`/`Grid`: let agents compute layout
 from the document's real dimensions instead of guessing.
 
-- [ ] `layout.py`: content box of a `Section` (page size − margins − gutter),
+- [x] `layout.py`: content box of a `Section` (page size − margins − gutter),
   `Document.content_width`, orientation-aware helpers. `[med/high]`
-- [ ] Column-safe `add_picture(...)` (clamp/scale to the text column) and
+- [x] Column-safe `add_picture(...)` (clamp/scale to the text column) and
   table helpers whose column widths sum to the content width. `[med/high]`
-- [ ] Section management helpers (new page / continuous / orientation flip,
+- [x] Section management helpers (new page / continuous / orientation flip,
   header-footer inheritance control). `[low/med]`
 
 ## Phase 3 — Lint, audit, tidy (target: 2.3.0)

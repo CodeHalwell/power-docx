@@ -45,6 +45,7 @@ src/power_docx/        # the library (importable package)
   api.py               # Document() factory entry point
   package.py           # OpcPackage graph
   document.py          # Document object
+  layout.py            # PageSize, ContentBox, and page-aware geometry helpers
   blkcntnr.py          # BlockItemContainer (paragraphs + tables in a story)
   section.py           # Section/Sections: page size, margins, headers/footers
   table.py             # Table, rows, columns, cells, merge
