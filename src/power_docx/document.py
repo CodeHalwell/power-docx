@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from power_docx.shape import InlineShape
     from power_docx.styles.style import ParagraphStyle, _TableStyle
     from power_docx.table import Table
+    from power_docx.text.measurement import PageEstimate
     from power_docx.text.paragraph import Paragraph
 
 logger = logging.getLogger(__name__)
@@ -109,18 +110,35 @@ class Document(ElementProxy):
             WD_SECTION.CONTINUOUS, link_headers_and_footers=link_headers_and_footers
         )
 
-    def add_heading(self, text: str = "", level: int = 1):
+    def add_heading(
+        self,
+        text: str = "",
+        level: int = 1,
+        *,
+        keep_with_next: bool | None = None,
+        page_break_before: bool | None = None,
+    ):
         """Return a heading paragraph newly added to the end of the document.
 
         The heading paragraph will contain `text` and have its paragraph style
         determined by `level`. If `level` is 0, the style is set to `Title`. If `level`
         is 1 (or omitted), `Heading 1` is used. Otherwise the style is set to `Heading
         {level}`. Raises |ValueError| if `level` is outside the range 0-9.
+
+        Optional pagination controls (keyword-only):
+        * `keep_with_next`: explicitly set ``<w:keepNext/>`` on the heading.
+        * `page_break_before`: start the heading at the top of a new page
+          (``<w:pageBreakBefore/>``) without inserting an empty break paragraph.
         """
         if not 0 <= level <= 9:
             raise ValueError("level must be in range 0-9, got %d" % level)
         style = "Title" if level == 0 else "Heading %d" % level
-        return self.add_paragraph(text, style)
+        paragraph = self.add_paragraph(text, style)
+        if keep_with_next is not None:
+            paragraph.paragraph_format.keep_with_next = keep_with_next
+        if page_break_before is not None:
+            paragraph.paragraph_format.page_break_before = page_break_before
+        return paragraph
 
     def add_landscape_section(
         self,
@@ -139,8 +157,19 @@ class Document(ElementProxy):
             link_headers_and_footers=link_headers_and_footers,
         )
 
-    def add_page_break(self):
-        """Return newly |Paragraph| object containing only a page break."""
+    def add_page_break(self, *, before: Paragraph | None = None):
+        """Add a deliberate page break.
+
+        When `before` is ``None`` (default), appends and returns a new
+        |Paragraph| containing only a ``<w:br w:type="page"/>`` page break.
+        When `before` is an existing |Paragraph|, sets
+        ``before.paragraph_format.page_break_before = True``
+        (``<w:pageBreakBefore/>``) so the paragraph starts at the top of a new
+        page without adding an extra blank paragraph, and returns `before`.
+        """
+        if before is not None:
+            before.paragraph_format.page_break_before = True
+            return before
         paragraph = self.add_paragraph()
         paragraph.add_run().add_break(WD_BREAK.PAGE)
         return paragraph
@@ -337,6 +366,55 @@ class Document(ElementProxy):
         """
         return self._part.inline_shapes
 
+    def apply_pagination_defaults(
+        self,
+        *,
+        widow_control: bool = True,
+        keep_headings_with_next: bool = True,
+        keep_table_rows_together: bool = False,
+    ) -> int:
+        """Apply Word pagination best practices across paragraphs and tables.
+
+        * ``widow_control=True``: enables ``widow_control`` on body paragraphs
+          where it is explicitly disabled (or sets it to ``False`` if passed
+          ``False``).
+        * ``keep_headings_with_next=True``: sets ``keep_with_next=True`` on all
+          headings that do not already inherit or specify it.
+        * ``keep_table_rows_together=True``: sets ``row.cant_split = True`` on
+          every row of every top-level table so rows do not split mid-row
+          across page boundaries.
+
+        Returns the number of paragraphs and table rows updated.
+        """
+        from power_docx.lint import _effective_ppr_bool, _is_heading_paragraph, _read_styles_map
+
+        updated = 0
+        styles_by_id = _read_styles_map(self)
+
+        for paragraph in self.paragraphs:
+            is_heading, _style_name = _is_heading_paragraph(paragraph, styles_by_id)
+            if is_heading and keep_headings_with_next:
+                if _effective_ppr_bool(paragraph, "keepNext_val", styles_by_id) is not True:
+                    paragraph.paragraph_format.keep_with_next = True
+                    updated += 1
+            elif not is_heading and paragraph.text.strip():
+                eff_widow = _effective_ppr_bool(paragraph, "widowControl_val", styles_by_id)
+                if widow_control and eff_widow is False:
+                    paragraph.paragraph_format.widow_control = True
+                    updated += 1
+                elif not widow_control and eff_widow is not False:
+                    paragraph.paragraph_format.widow_control = False
+                    updated += 1
+
+        if keep_table_rows_together:
+            for table in self.tables:
+                for row in table.rows:
+                    if row.cant_split is not True:
+                        row.cant_split = True
+                        updated += 1
+
+        return updated
+
     def audit(
         self,
         *,
@@ -347,6 +425,23 @@ class Document(ElementProxy):
         from power_docx.audit import audit as run_audit
 
         return run_audit(self, size_warn_bytes=size_warn_bytes, tol=tol)
+
+    def estimate_pages(
+        self,
+        *,
+        strict: bool = False,
+        warn: bool = True,
+    ) -> PageEstimate:
+        """Estimate page count and per-block page placement without mutating XML.
+
+        Always returns a :class:`~power_docx.text.measurement.PageEstimate`
+        flagged ``estimated=True``. Pass ``strict=True`` to raise
+        :class:`~power_docx.exceptions.FontNotFoundError` when any referenced
+        font family is not installed locally.
+        """
+        from power_docx.text.measurement import estimate_document_pages
+
+        return estimate_document_pages(self, strict=strict, warn=warn)
 
     def iter_inner_content(self) -> Iterator[Paragraph | Table]:
         """Generate each `Paragraph` or `Table` in this document in document order."""

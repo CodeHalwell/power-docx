@@ -42,6 +42,21 @@ Unreleased
   safe auto-fixes; read-only whole-document ``audit()`` / ``Document.audit()``;
   ``Document.lint_on_save`` (``"off"``/``"warn"``/``"raise"`` + ``LintError``);
   and ``power-docx lint`` CLI (exit 0 clean / 1 issues / 2 unreadable).
+- Add Phase 4 measurement engine and pagination controls (``Pillow>=10.3.0``
+  runtime dependency): font registry in ``power_docx.text.fonts``
+  (``register_font_dir()``, ``register_font_family()``,
+  ``POWER_DOCX_FONT_DIRS``, ``font_is_installed()``, ``find_font_file()``,
+  ``installed_font_families()``); UAX #14 text wrapping, ``measure_text()``,
+  ``truncate_text()``, and ``TextFitter``; read-only
+  ``Paragraph.estimate_lines()`` and ``Document.estimate_pages()`` (always
+  flagged ``estimated=True``, emitting ``FontMetricsWarning`` on fallback or
+  raising ``FontNotFoundError`` under ``strict=True``); pagination controls
+  (``Paragraph.set_pagination()``, ``Document.add_heading(...,
+  keep_with_next=..., page_break_before=...)``,
+  ``Document.add_page_break(before=...)``,
+  ``Document.apply_pagination_defaults()``, ``_Row.cant_split``,
+  ``_Row.is_header``); and measurement-backed ``estimated_page`` enrichment on
+  ``OrphanHeading`` and ``WidowLine`` lint issues.
 
 
 1.2.0 (2025-06-16)

@@ -10,8 +10,19 @@ from typing import TYPE_CHECKING, Type
 
 from power_docx.api import Document
 from power_docx.audit import audit
-from power_docx.exceptions import LintError
+from power_docx.exceptions import FontMetricsWarning, FontNotFoundError, LintError
 from power_docx.layout import ContentBox, PageSize
+from power_docx.text.fonts import (
+    font_is_installed,
+    register_font_dir,
+    register_font_family,
+)
+from power_docx.text.measurement import (
+    LineEstimate,
+    PageEstimate,
+    TextMeasurement,
+    measure_text,
+)
 
 if TYPE_CHECKING:
     from power_docx.opc.part import Part
@@ -19,7 +30,22 @@ if TYPE_CHECKING:
 __version__ = "2.0.0"
 
 
-__all__ = ["ContentBox", "Document", "LintError", "PageSize", "audit"]
+__all__ = [
+    "ContentBox",
+    "Document",
+    "FontMetricsWarning",
+    "FontNotFoundError",
+    "LineEstimate",
+    "LintError",
+    "PageEstimate",
+    "PageSize",
+    "TextMeasurement",
+    "audit",
+    "font_is_installed",
+    "measure_text",
+    "register_font_dir",
+    "register_font_family",
+]
 
 
 # -- register custom Part classes with opc package reader --

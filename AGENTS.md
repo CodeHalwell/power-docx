@@ -16,8 +16,8 @@ It is a pure-Python library for creating, reading, and updating Word 2007+
   code, replace `docx` with `power_docx` in imports.
 - Current version is defined in `src/power_docx/__init__.py` (`__version__`).
 - Python 3.10+ supported (tested on 3.10–3.15). Runtime deps: `lxml`,
-  `typing_extensions`. The minimum versions in `pyproject.toml` are the oldest
-  the suite passes on.
+  `Pillow`, `typing_extensions`. The minimum versions in `pyproject.toml` are
+  the oldest the suite passes on.
 
 ### Why the fork exists: a native agentic library
 
@@ -52,12 +52,12 @@ src/power_docx/        # the library (importable package)
   audit.py             # Whole-document read-only audit() health check
   blkcntnr.py          # BlockItemContainer (paragraphs + tables in a story)
   section.py           # Section/Sections: page size, margins, headers/footers
-  table.py             # Table, rows, columns, cells, merge
+  table.py             # Table, rows, columns, cells, merge, row pagination
   shape.py             # InlineShape
   comments.py          # Comments / Comment (post-fork additions)
   settings.py          # Settings
   styles/              # Styles, style objects, latent styles
-  text/                # Paragraph, Run, Font, Hyperlink, breaks, tabs
+  text/                # Paragraph, Run, Font, Hyperlink, breaks, tabs, fonts.py, measurement.py
   drawing/ dml/        # DrawingML (inline shapes, color, fills, lines)
   oxml/                # lxml-backed OOXML element classes (the XML layer)
   opc/                 # Open Packaging Conventions (zip/part/relationship plumbing)

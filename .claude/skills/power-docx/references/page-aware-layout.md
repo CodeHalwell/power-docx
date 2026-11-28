@@ -111,8 +111,14 @@ Apply these rules globally on your styles so Word lays out pages cleanly:
 - **Keep short callouts/blocks intact:** Set `keep_together = True` on callout
   boxes, quotes, and code blocks so they don't split awkwardly across a page
   boundary.
-- **Deliberate chapter starts:** Use `paragraph_format.page_break_before = True`
-  on major section headings instead of inserting stray blank paragraphs.
+- **Deliberate chapter starts:** Use `doc.add_heading("Chapter 2", level=1, page_break_before=True)`
+  or `doc.add_page_break(before=paragraph)` instead of inserting stray blank paragraphs.
+- **Prevent mid-row table splits and repeat headers:** Set `row.cant_split = True`
+  and `table.rows[0].is_header = True`, or apply defaults across the whole
+  document with `doc.apply_pagination_defaults(keep_table_rows_together=True)`.
+- **Estimate before saving:** Call `paragraph.estimate_lines()` and
+  `doc.estimate_pages()` (see `references/measurement.md`) to inspect wrapped
+  line counts and page flow (always flagged `estimated=True`).
 
 ```python
 from power_docx import Document
@@ -121,6 +127,8 @@ doc = Document()
 doc.styles["Normal"].paragraph_format.widow_control = True
 for level in (1, 2, 3):
     doc.styles[f"Heading {level}"].paragraph_format.keep_with_next = True
+doc.apply_pagination_defaults(keep_table_rows_together=True)
+page_est = doc.estimate_pages()
 ```
 
 ## 5. Lint, tidy, and verify round-trip
@@ -143,9 +151,8 @@ def verify_round_trip(doc) -> Document:
 
 ## Roadmap note
 
-Upcoming phases build directly on the Phase 2–3 layout and linting core (see
-`ROADMAP.md`):
+Upcoming phases build directly on the Phase 2–4 layout, linting, and
+measurement core (see `ROADMAP.md`):
 
-- **Phase 4 (`2.4.0`)**: Pillow-backed font registry and line/page estimator.
 - **Phase 5–7 (`2.5.0`–`2.7.0`)**: declarative `compose.from_spec`,
   `DesignTokens`, and `render.py` / `power-docx review`.

@@ -110,6 +110,11 @@ landscape = doc.add_landscape_section(link_headers_and_footers=False)
 landscape.header.paragraphs[0].text = "Wide Appendix"
 landscape.set_orientation(WD_ORIENT.LANDSCAPE)       # idempotent
 
+# --- measure & estimate lines/pages before save (read-only, estimated=True) ---
+line_est = p.estimate_lines()                        # auto-uses section or table-cell width
+page_est = doc.estimate_pages()                      # flow estimate across sections & tables
+doc.apply_pagination_defaults(keep_table_rows_together=True)
+
 # --- lint, auto-fix, and audit before save ---
 report = doc.lint()                                  # TableTooWide, ImageTooWide, ...
 if not report.is_clean:
@@ -142,10 +147,11 @@ audit_report = doc.audit()                           # whole-document markdown/J
    than repeating font/size/spacing on every paragraph.
 7. **Keep headings attached to their body copy.** Set
    `paragraph_format.keep_with_next = True` on headings (and caption/intro
-   lines) and `widow_control = True` on body paragraphs.
+   lines) and `widow_control = True` on body paragraphs, or call
+   `doc.apply_pagination_defaults()`.
 8. **Never mutate XML on read.** Getter properties (`content_box`, `total_width`,
-   `lint()`, `audit()`, formatting props) are pure reads; assigning `None`
-   clears explicit overrides.
+   `estimate_lines()`, `estimate_pages()`, `lint()`, `audit()`, formatting props)
+   are pure reads; assigning `None` clears explicit overrides.
 9. **Always verify round-trip.** After generating or editing a `.docx`, reload
    it with `Document(path)` (or `BytesIO`) and inspect paragraphs, tables, and
    sections to confirm the saved package opens cleanly.
@@ -191,6 +197,9 @@ Read the focused reference file for the subsystem you are working on:
   formats.
 - **`references/lint.md`** — `doc.lint()`, `doc.tidy()`, `audit(doc)`,
   `doc.lint_on_save`, JSON/SARIF output, and the `power-docx lint` CLI.
+- **`references/measurement.md`** — font registry (`register_font_dir`,
+  `register_font_family`, `POWER_DOCX_FONT_DIRS`), `measure_text`, `TextFitter`,
+  `estimate_lines()`, `estimate_pages()`, and pagination controls.
 - **`references/page-aware-layout.md`** — `ContentBox`, `PageSize`,
   `distribute_widths`, column-safe media and tables, pagination hygiene, and
   multi-section orientation management.

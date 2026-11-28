@@ -1,5 +1,9 @@
 """Paragraph-related proxy types."""
 
+from __future__ import annotations
+
+from typing import cast
+
 from power_docx.enum.text import WD_LINE_SPACING
 from power_docx.shared import ElementProxy, Emu, Length, Pt, Twips, lazyproperty
 from power_docx.text.tabstops import TabStops
@@ -47,7 +51,7 @@ class ParagraphFormat(ElementProxy):
         pPr.first_line_indent = value
 
     @property
-    def keep_together(self):
+    def keep_together(self) -> bool | None:
         """|True| if the paragraph should be kept "in one piece" and not broken across a
         page boundary when the document is rendered.
 
@@ -56,14 +60,14 @@ class ParagraphFormat(ElementProxy):
         pPr = self._element.pPr
         if pPr is None:
             return None
-        return pPr.keepLines_val
+        return cast("bool | None", pPr.keepLines_val)
 
     @keep_together.setter
-    def keep_together(self, value):
+    def keep_together(self, value: bool | None):
         self._element.get_or_add_pPr().keepLines_val = value
 
     @property
-    def keep_with_next(self):
+    def keep_with_next(self) -> bool | None:
         """|True| if the paragraph should be kept on the same page as the subsequent
         paragraph when the document is rendered.
 
@@ -74,10 +78,10 @@ class ParagraphFormat(ElementProxy):
         pPr = self._element.pPr
         if pPr is None:
             return None
-        return pPr.keepNext_val
+        return cast("bool | None", pPr.keepNext_val)
 
     @keep_with_next.setter
-    def keep_with_next(self, value):
+    def keep_with_next(self, value: bool | None):
         self._element.get_or_add_pPr().keepNext_val = value
 
     @property
@@ -160,7 +164,7 @@ class ParagraphFormat(ElementProxy):
             pPr.spacing_lineRule = value
 
     @property
-    def page_break_before(self):
+    def page_break_before(self) -> bool | None:
         """|True| if the paragraph should appear at the top of the page following the
         prior paragraph.
 
@@ -169,10 +173,10 @@ class ParagraphFormat(ElementProxy):
         pPr = self._element.pPr
         if pPr is None:
             return None
-        return pPr.pageBreakBefore_val
+        return cast("bool | None", pPr.pageBreakBefore_val)
 
     @page_break_before.setter
-    def page_break_before(self, value):
+    def page_break_before(self, value: bool | None):
         self._element.get_or_add_pPr().pageBreakBefore_val = value
 
     @property
@@ -238,7 +242,7 @@ class ParagraphFormat(ElementProxy):
         return TabStops(pPr)
 
     @property
-    def widow_control(self):
+    def widow_control(self) -> bool | None:
         """|True| if the first and last lines in the paragraph remain on the same page
         as the rest of the paragraph when Word repaginates the document.
 
@@ -247,10 +251,10 @@ class ParagraphFormat(ElementProxy):
         pPr = self._element.pPr
         if pPr is None:
             return None
-        return pPr.widowControl_val
+        return cast("bool | None", pPr.widowControl_val)
 
     @widow_control.setter
-    def widow_control(self, value):
+    def widow_control(self, value: bool | None):
         self._element.get_or_add_pPr().widowControl_val = value
 
     @staticmethod
