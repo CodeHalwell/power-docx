@@ -17,7 +17,9 @@ if TYPE_CHECKING:
     import power_docx.types as t
     from power_docx.enum.text import WD_PARAGRAPH_ALIGNMENT
     from power_docx.oxml.text.paragraph import CT_P
+    from power_docx.shared import Length
     from power_docx.styles.style import CharacterStyle
+    from power_docx.text.measurement import LineEstimate
 
 
 class Paragraph(StoryChild):
@@ -166,6 +168,48 @@ class Paragraph(StoryChild):
     def text(self, text: str | None):
         self.clear()
         self.add_run(text)
+
+    def estimate_lines(
+        self,
+        width: int | Length | None = None,
+        *,
+        strict: bool = False,
+        warn: bool = True,
+    ) -> LineEstimate:
+        """Estimate how many wrapped lines this paragraph occupies without mutating XML.
+
+        When `width` is ``None``, automatically measures against the enclosing
+        table cell width or the paragraph's owning section content width (minus
+        paragraph indents).  Always returns a :class:`LineEstimate` with
+        ``estimated=True``.
+        """
+        from power_docx.text.measurement import estimate_paragraph_lines
+
+        return estimate_paragraph_lines(self, width=width, strict=strict, warn=warn)
+
+    def set_pagination(
+        self,
+        *,
+        widow_control: bool | None = None,
+        keep_with_next: bool | None = None,
+        keep_together: bool | None = None,
+        page_break_before: bool | None = None,
+    ) -> Paragraph:
+        """Apply one or more Word pagination controls on this paragraph and return ``self``.
+
+        Arguments left as ``None`` are untouched. To clear a property back to
+        style inheritance, assign ``None`` on :attr:`paragraph_format` directly.
+        """
+        fmt = self.paragraph_format
+        if widow_control is not None:
+            fmt.widow_control = widow_control
+        if keep_with_next is not None:
+            fmt.keep_with_next = keep_with_next
+        if keep_together is not None:
+            fmt.keep_together = keep_together
+        if page_break_before is not None:
+            fmt.page_break_before = page_break_before
+        return self
 
     def _insert_paragraph_before(self):
         """Return a newly created paragraph, inserted directly before this paragraph."""

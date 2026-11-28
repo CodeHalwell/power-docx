@@ -136,14 +136,14 @@ can consume.
 Port the reusable core of power-pptx's `text/fonts.py`, `text/measurement.py`
 and `TextFitter`, adapted from boxes to flow.
 
-- [ ] Font registry: `register_font_dir(...)`, `register_font_family(...)`,
+- [x] Font registry: `register_font_dir(...)`, `register_font_family(...)`,
   `POWER_DOCX_FONT_DIRS` env var, `font_is_installed(...)`; `Pillow`
   becomes a runtime dependency. `[med/high]`
-- [ ] `measure_text`, line-wrap estimation, `estimate_lines()` /
+- [x] `measure_text`, line-wrap estimation, `estimate_lines()` /
   `estimate_pages()` on paragraphs and documents; explicit fallback-metrics
   warnings (`estimated=True`), `strict=True` to fail instead of guessing.
   `[high/high]`
-- [ ] Pagination-aware knobs the estimator informs: widow/orphan control,
+- [x] Pagination-aware knobs the estimator informs: widow/orphan control,
   `keep_with_next` on headings, deliberate page breaks. `[med/med]`
 
 ## Phase 5 — Declarative authoring (target: 2.5.0)

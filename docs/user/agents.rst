@@ -82,6 +82,7 @@ What the skill contains
   - ``comments.md``
   - ``images.md``
   - ``lint.md``
+  - ``measurement.md``
   - ``page-aware-layout.md``
 
 Repository mirror

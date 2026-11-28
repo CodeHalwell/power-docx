@@ -61,6 +61,20 @@ class CT_Row(BaseOxmlElement):
     tc = ZeroOrMore("w:tc")
 
     @property
+    def cantSplit_val(self) -> bool | None:
+        """Value of `./w:trPr/w:cantSplit/@w:val`, or |None| if not present."""
+        trPr = self.trPr
+        if trPr is None:
+            return None
+        return trPr.cantSplit_val
+
+    @cantSplit_val.setter
+    def cantSplit_val(self, value: bool | None):
+        if value is None and self.trPr is None:
+            return
+        self.get_or_add_trPr().cantSplit_val = value
+
+    @property
     def grid_after(self) -> int:
         """The number of unpopulated layout-grid cells at the end of this row."""
         trPr = self.trPr
@@ -75,6 +89,20 @@ class CT_Row(BaseOxmlElement):
         if trPr is None:
             return 0
         return trPr.grid_before
+
+    @property
+    def tblHeader_val(self) -> bool | None:
+        """Value of `./w:trPr/w:tblHeader/@w:val`, or |None| if not present."""
+        trPr = self.trPr
+        if trPr is None:
+            return None
+        return trPr.tblHeader_val
+
+    @tblHeader_val.setter
+    def tblHeader_val(self, value: bool | None):
+        if value is None and self.trPr is None:
+            return
+        self.get_or_add_trPr().tblHeader_val = value
 
     def tc_at_grid_offset(self, grid_offset: int) -> CT_Tc:
         """The `tc` element in this tr at exact `grid offset`.
@@ -913,7 +941,11 @@ class CT_TcPr(BaseOxmlElement):
 class CT_TrPr(BaseOxmlElement):
     """``<w:trPr>`` element, defining table row properties."""
 
+    get_or_add_cantSplit: Callable[[], CT_OnOff]
+    get_or_add_tblHeader: Callable[[], CT_OnOff]
     get_or_add_trHeight: Callable[[], CT_Height]
+    _remove_cantSplit: Callable[[], None]
+    _remove_tblHeader: Callable[[], None]
 
     _tag_seq = (
         "w:cnfStyle",
@@ -932,16 +964,37 @@ class CT_TrPr(BaseOxmlElement):
         "w:del",
         "w:trPrChange",
     )
+    cantSplit: CT_OnOff | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
+        "w:cantSplit", successors=_tag_seq[7:]
+    )
     gridAfter: CT_DecimalNumber | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "w:gridAfter", successors=_tag_seq[4:]
     )
     gridBefore: CT_DecimalNumber | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "w:gridBefore", successors=_tag_seq[3:]
     )
+    tblHeader: CT_OnOff | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
+        "w:tblHeader", successors=_tag_seq[9:]
+    )
     trHeight: CT_Height | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "w:trHeight", successors=_tag_seq[8:]
     )
     del _tag_seq
+
+    @property
+    def cantSplit_val(self) -> bool | None:
+        """Value of `./w:cantSplit/@w:val`, or |None| if not present."""
+        cantSplit = self.cantSplit
+        if cantSplit is None:
+            return None
+        return cantSplit.val
+
+    @cantSplit_val.setter
+    def cantSplit_val(self, value: bool | None):
+        if value is None:
+            self._remove_cantSplit()
+        else:
+            self.get_or_add_cantSplit().val = value
 
     @property
     def grid_after(self) -> int:
@@ -954,6 +1007,21 @@ class CT_TrPr(BaseOxmlElement):
         """The number of unpopulated layout-grid cells at the start of this row."""
         gridBefore = self.gridBefore
         return 0 if gridBefore is None else gridBefore.val
+
+    @property
+    def tblHeader_val(self) -> bool | None:
+        """Value of `./w:tblHeader/@w:val`, or |None| if not present."""
+        tblHeader = self.tblHeader
+        if tblHeader is None:
+            return None
+        return tblHeader.val
+
+    @tblHeader_val.setter
+    def tblHeader_val(self, value: bool | None):
+        if value is None:
+            self._remove_tblHeader()
+        else:
+            self.get_or_add_tblHeader().val = value
 
     @property
     def trHeight_hRule(self) -> WD_ROW_HEIGHT_RULE | None:

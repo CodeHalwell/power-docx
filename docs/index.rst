@@ -78,6 +78,7 @@ User Guide
    user/text
    user/sections
    user/layout
+   user/measurement
    user/lint
    user/hdrftr
    user/api-concepts

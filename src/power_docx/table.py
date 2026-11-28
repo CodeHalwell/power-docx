@@ -580,6 +580,18 @@ class _Row(Parented):
         return self._tr.grid_before
 
     @property
+    def cant_split(self) -> bool | None:
+        """|True| if Word must not split this row across a page break (``<w:cantSplit/>``).
+
+        Returns |None| when unset; assigning |None| removes the element.
+        """
+        return self._tr.cantSplit_val
+
+    @cant_split.setter
+    def cant_split(self, value: bool | None) -> None:
+        self._tr.cantSplit_val = value
+
+    @property
     def height(self) -> Length | None:
         """Return a |Length| object representing the height of this cell, or |None| if
         no explicit height is set."""
@@ -600,6 +612,18 @@ class _Row(Parented):
     @height_rule.setter
     def height_rule(self, value: WD_ROW_HEIGHT_RULE | None):
         self._tr.trHeight_hRule = value
+
+    @property
+    def is_header(self) -> bool | None:
+        """|True| if this row repeats at the top of each page (``<w:tblHeader/>``).
+
+        Returns |None| when unset; assigning |None| removes the element.
+        """
+        return self._tr.tblHeader_val
+
+    @is_header.setter
+    def is_header(self, value: bool | None) -> None:
+        self._tr.tblHeader_val = value
 
     @property
     def table(self) -> Table:

@@ -239,6 +239,7 @@ class OrphanHeading(LintIssue):
     paragraph_index: int = 0
     heading_text: str = ""
     reason: str = "missing_keep_with_next"
+    estimated_page: int | None = None
     _paragraph: Paragraph | None = field(default=None, repr=False, compare=False)
 
     def apply_safe_fix(self) -> str | None:
@@ -254,6 +255,7 @@ class WidowLine(LintIssue):
 
     paragraph_index: int = 0
     reason: str = "widow_control_disabled"
+    estimated_page: int | None = None
     _paragraph: Paragraph | None = field(default=None, repr=False, compare=False)
 
     def apply_safe_fix(self) -> str | None:
@@ -512,7 +514,59 @@ def lint_document(
                 )
                 global_table_idx += 1
 
+    _enrich_pagination_issues(document, issues)
     return DocumentLintReport(issues=issues)
+
+
+def _enrich_pagination_issues(document: Document, issues: list[LintIssue]) -> None:
+    """Annotate OrphanHeading and WidowLine issues using Phase 4 page estimation (read-only)."""
+    pagination_issues = [i for i in issues if isinstance(i, (OrphanHeading, WidowLine))]
+    if not pagination_issues:
+        return
+
+    from power_docx.text.measurement import BlockPlacement, estimate_document_pages
+
+    page_est = estimate_document_pages(document, strict=False, warn=False)
+    placements = page_est.placements
+    para_to_pos: dict[int, int] = {
+        p.item_index: idx for idx, p in enumerate(placements) if p.kind == "paragraph"
+    }
+
+    for issue in pagination_issues:
+        pos = para_to_pos.get(issue.paragraph_index)
+        if pos is None:
+            continue
+        placement: BlockPlacement = placements[pos]
+        if isinstance(issue, OrphanHeading):
+            if issue.reason == "trailing":
+                issue.estimated_page = placement.end_page
+            else:
+                # Find the next non-empty block in the same section.
+                next_blk: BlockPlacement | None = None
+                for candidate in placements[pos + 1 :]:
+                    if candidate.section_index != placement.section_index:
+                        break
+                    if candidate.line_count > 0 or candidate.kind == "table":
+                        next_blk = candidate
+                        break
+                if next_blk is not None and placement.end_page < next_blk.start_page:
+                    issue.estimated_page = placement.end_page
+                    issue.message = (
+                        f"{issue.message} "
+                        f"(estimated orphaned at bottom of page {placement.end_page})"
+                    )
+        else:
+            if placement.split_across_pages and (
+                placement.lines_on_start_page == 1 or placement.lines_on_end_page == 1
+            ):
+                issue.estimated_page = (
+                    placement.end_page if placement.lines_on_end_page == 1 else placement.start_page
+                )
+                issue.message = (
+                    f"{issue.message} "
+                    f"(estimated 1-line split across pages "
+                    f"{placement.start_page}-{placement.end_page})"
+                )
 
 
 def tidy_document(
