@@ -80,6 +80,7 @@ What the skill contains
   - ``text.md``
   - ``headers-and-footers.md``
   - ``comments.md``
+  - ``compose.md``
   - ``images.md``
   - ``lint.md``
   - ``measurement.md``

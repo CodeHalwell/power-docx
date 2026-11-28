@@ -80,6 +80,7 @@ User Guide
    user/layout
    user/measurement
    user/lint
+   user/compose
    user/hdrftr
    user/api-concepts
    user/styles-understanding

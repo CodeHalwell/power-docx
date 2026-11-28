@@ -40,3 +40,17 @@ class FontMetricsWarning(UserWarning):
     :func:`~power_docx.text.fonts.register_font_family`.
     """
 
+
+class SpecError(PythonDocxError, ValueError):
+    """Raised when :func:`~power_docx.compose.from_spec` cannot build a document spec.
+
+    Subclasses :class:`ValueError` so generic ``except ValueError`` handlers
+    catch it too. :attr:`path` identifies the offending field in dotted/indexed
+    notation (for example ``"sections[1].blocks[2].col_ratios"``), or ``""``
+    when the problem is not tied to one specific key.
+    """
+
+    def __init__(self, message: str, *, path: str = "") -> None:
+        super().__init__(message)
+        self.path = path
+

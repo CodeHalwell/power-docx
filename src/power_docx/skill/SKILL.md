@@ -121,6 +121,10 @@ if not report.is_clean:
     doc.tidy()                                       # safe auto-fixes
 doc.lint_on_save = "raise"                           # optional save-time error gate
 audit_report = doc.audit()                           # whole-document markdown/JSON health check
+
+# --- or build declaratively from a JSON/YAML spec ---
+from power_docx.compose import from_spec
+spec_doc = from_spec({"blocks": [{"type": "heading", "level": 1, "text": "Brief"}]})
 ```
 
 ## House rules
@@ -192,6 +196,9 @@ Read the focused reference file for the subsystem you are working on:
   distances, tables inside headers.
 - **`references/comments.md`** — reading and adding Word review comments,
   attaching comments to single or multiple runs, multi-paragraph comment bodies.
+- **`references/compose.md`** — declarative authoring with `from_spec()`,
+  `from_json()`, `from_yaml()`, `SpecError.path` + did-you-mean hints, and
+  `safe=True` path confinement.
 - **`references/images.md`** — column-safe `add_picture(..., fit_to_width=True)`,
   `max_width`/`max_height`, `InlineShape.fit_to()`, run-level images, supported
   formats.
