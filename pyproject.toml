@@ -50,6 +50,7 @@ dev = [
 ]
 
 [project.scripts]
+power-docx = "power_docx.__main__:main"
 power-docx-skill = "power_docx.skill.__main__:main"
 
 [project.urls]

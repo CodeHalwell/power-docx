@@ -121,13 +121,14 @@ from the document's real dimensions instead of guessing.
 The docx `slide.lint()`: catch what slipped through, in a form agents and CI
 can consume.
 
-- [ ] `document.lint()` → report with docx issue types: `TableTooWide`,
-  `ImageTooWide`, `EmptyHeading`, `UndefinedStyle`, orphan heading / widow
-  line (via Phase 4 measurement), `InconsistentBaseStyle`. `[high/high]`
-- [ ] Report output: human summary, `to_json()`, `to_sarif()`; `tidy()` one-call
+- [x] `document.lint()` → report with docx issue types: `TableTooWide`,
+  `ImageTooWide`, `EmptyHeading`, `UndefinedStyle`, `OrphanHeading` /
+  `WidowLine` (measurement-backed pagination checks enriched in Phase 4),
+  `InconsistentBaseStyle`. `[high/high]`
+- [x] Report output: human summary, `to_json()`, `to_sarif()`; `tidy()` one-call
   safe auto-fixes (clamp table/image widths, set keep-with-next); a single
   whole-document `audit()`. `[med/high]`
-- [ ] `lint_on_save` on `Document`; `power-docx lint file.docx [--format
+- [x] `lint_on_save` on `Document`; `power-docx lint file.docx [--format
   json|sarif] [--fix]` CLI (exit 0 clean / 1 issues / 2 unreadable). `[med/high]`
 
 ## Phase 4 — Measurement engine (target: 2.4.0)

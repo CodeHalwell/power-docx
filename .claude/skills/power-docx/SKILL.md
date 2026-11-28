@@ -109,6 +109,13 @@ for block in doc.iter_inner_content():
 landscape = doc.add_landscape_section(link_headers_and_footers=False)
 landscape.header.paragraphs[0].text = "Wide Appendix"
 landscape.set_orientation(WD_ORIENT.LANDSCAPE)       # idempotent
+
+# --- lint, auto-fix, and audit before save ---
+report = doc.lint()                                  # TableTooWide, ImageTooWide, ...
+if not report.is_clean:
+    doc.tidy()                                       # safe auto-fixes
+doc.lint_on_save = "raise"                           # optional save-time error gate
+audit_report = doc.audit()                           # whole-document markdown/JSON health check
 ```
 
 ## House rules
@@ -127,15 +134,19 @@ landscape.set_orientation(WD_ORIENT.LANDSCAPE)       # idempotent
    `doc.add_table(..., col_ratios=[...])` / `table.fit_to_width(doc.content_width)`
    and `doc.add_picture(..., fit_to_width=True)` so content never spills into
    the margins.
-5. **Use styles for document hierarchy, runs for inline emphasis.** Configure
+5. **Run `doc.lint()` / `doc.tidy()` (or `audit(doc)`) before delivery.**
+   Catch overflowing tables/images, broken style references, empty/orphan
+   headings, and disabled widow control automatically (`power-docx lint` in CI).
+6. **Use styles for document hierarchy, runs for inline emphasis.** Configure
    `Heading 1`–`Heading 3`, `Normal`, and custom paragraph styles once rather
    than repeating font/size/spacing on every paragraph.
-6. **Keep headings attached to their body copy.** Set
+7. **Keep headings attached to their body copy.** Set
    `paragraph_format.keep_with_next = True` on headings (and caption/intro
    lines) and `widow_control = True` on body paragraphs.
-7. **Never mutate XML on read.** Getter properties (`content_box`, `total_width`,
-   formatting props) are pure reads; assigning `None` clears explicit overrides.
-8. **Always verify round-trip.** After generating or editing a `.docx`, reload
+8. **Never mutate XML on read.** Getter properties (`content_box`, `total_width`,
+   `lint()`, `audit()`, formatting props) are pure reads; assigning `None`
+   clears explicit overrides.
+9. **Always verify round-trip.** After generating or editing a `.docx`, reload
    it with `Document(path)` (or `BytesIO`) and inspect paragraphs, tables, and
    sections to confirm the saved package opens cleanly.
 
@@ -178,6 +189,8 @@ Read the focused reference file for the subsystem you are working on:
 - **`references/images.md`** — column-safe `add_picture(..., fit_to_width=True)`,
   `max_width`/`max_height`, `InlineShape.fit_to()`, run-level images, supported
   formats.
+- **`references/lint.md`** — `doc.lint()`, `doc.tidy()`, `audit(doc)`,
+  `doc.lint_on_save`, JSON/SARIF output, and the `power-docx lint` CLI.
 - **`references/page-aware-layout.md`** — `ContentBox`, `PageSize`,
   `distribute_widths`, column-safe media and tables, pagination hygiene, and
   multi-section orientation management.

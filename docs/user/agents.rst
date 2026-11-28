@@ -81,6 +81,7 @@ What the skill contains
   - ``headers-and-footers.md``
   - ``comments.md``
   - ``images.md``
+  - ``lint.md``
   - ``page-aware-layout.md``
 
 Repository mirror
