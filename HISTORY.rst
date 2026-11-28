@@ -34,6 +34,14 @@ Unreleased
   ``add_portrait_section()``, ``add_continuous_section()``,
   ``Section.set_orientation()`` / ``set_page_size()`` / ``set_margins()`` /
   ``unlink_headers_and_footers()`` / ``link_headers_and_footers()``).
+- Add Phase 3 lint, audit, tidy, and CLI: ``Document.lint()`` returning
+  ``DocumentLintReport`` with ``TableTooWide``, ``ImageTooWide``,
+  ``EmptyHeading``, ``UndefinedStyle``, ``OrphanHeading``, ``WidowLine``, and
+  ``InconsistentBaseStyle`` issues; ``summary()``, ``to_json()``, and SARIF
+  2.1.0 ``to_sarif()`` outputs; ``Document.tidy()`` / ``report.auto_fix()``
+  safe auto-fixes; read-only whole-document ``audit()`` / ``Document.audit()``;
+  ``Document.lint_on_save`` (``"off"``/``"warn"``/``"raise"`` + ``LintError``);
+  and ``power-docx lint`` CLI (exit 0 clean / 1 issues / 2 unreadable).
 
 
 1.2.0 (2025-06-16)

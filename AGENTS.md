@@ -42,10 +42,14 @@ the same way:
 ```
 src/power_docx/        # the library (importable package)
   __init__.py          # public exports + __version__ + content-type -> Part map
+  __main__.py          # top-level `power-docx` CLI dispatcher (`lint`, `skill`)
   api.py               # Document() factory entry point
   package.py           # OpcPackage graph
   document.py          # Document object
   layout.py            # PageSize, ContentBox, and page-aware geometry helpers
+  lint.py              # Document linter (Document.lint/tidy) and SARIF/JSON output
+  lint_cli.py          # `power-docx lint` CLI implementation
+  audit.py             # Whole-document read-only audit() health check
   blkcntnr.py          # BlockItemContainer (paragraphs + tables in a story)
   section.py           # Section/Sections: page size, margins, headers/footers
   table.py             # Table, rows, columns, cells, merge

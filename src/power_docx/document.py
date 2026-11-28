@@ -5,20 +5,24 @@
 
 from __future__ import annotations
 
-from typing import IO, TYPE_CHECKING, Iterator, List, Sequence
+import logging
+from typing import IO, TYPE_CHECKING, Iterator, List, Literal, Sequence
 
 from power_docx.blkcntnr import BlockItemContainer
 from power_docx.enum.section import WD_ORIENT, WD_SECTION
 from power_docx.enum.text import WD_BREAK
+from power_docx.exceptions import LintError
 from power_docx.section import Section, Sections
 from power_docx.shared import ElementProxy, Emu, Inches, Length
 from power_docx.text.run import Run
 
 if TYPE_CHECKING:
     import power_docx.types as t
+    from power_docx.audit import AuditReport
     from power_docx.comments import Comment, Comments
     from power_docx.enum.section import WD_ORIENTATION
     from power_docx.layout import ContentBox, PageSize
+    from power_docx.lint import DocumentLintReport
     from power_docx.oxml.document import CT_Body, CT_Document
     from power_docx.parts.document import DocumentPart
     from power_docx.settings import Settings
@@ -26,6 +30,11 @@ if TYPE_CHECKING:
     from power_docx.styles.style import ParagraphStyle, _TableStyle
     from power_docx.table import Table
     from power_docx.text.paragraph import Paragraph
+
+logger = logging.getLogger(__name__)
+
+LintOnSaveMode = Literal["off", "warn", "raise"]
+_LINT_ON_SAVE_MODES: tuple[LintOnSaveMode, ...] = ("off", "warn", "raise")
 
 
 class Document(ElementProxy):
@@ -40,6 +49,7 @@ class Document(ElementProxy):
         self._element = element
         self._part = part
         self.__body = None
+        self._lint_on_save: LintOnSaveMode = "off"
 
     def add_comment(
         self,
@@ -327,9 +337,45 @@ class Document(ElementProxy):
         """
         return self._part.inline_shapes
 
+    def audit(
+        self,
+        *,
+        size_warn_bytes: int = 2 * 1024 * 1024,
+        tol: int | Length | None = None,
+    ) -> AuditReport:
+        """Run a read-only whole-document health audit on this document."""
+        from power_docx.audit import audit as run_audit
+
+        return run_audit(self, size_warn_bytes=size_warn_bytes, tol=tol)
+
     def iter_inner_content(self) -> Iterator[Paragraph | Table]:
         """Generate each `Paragraph` or `Table` in this document in document order."""
         return self._body.iter_inner_content()
+
+    def lint(self, *, tol: int | Length | None = None) -> DocumentLintReport:
+        """Run all layout, style, and pagination lint checks without mutating XML."""
+        from power_docx.lint import lint_document
+
+        return lint_document(self, tol=tol)
+
+    @property
+    def lint_on_save(self) -> LintOnSaveMode:
+        """What :meth:`save` does about error-severity lint issues. Read/write.
+
+        * ``"off"`` *(default)* — no lint checks run on save.
+        * ``"warn"`` — lint before writing and log error-severity issues via
+          :mod:`logging` (logger ``"power_docx.document"``); file is still written.
+        * ``"raise"`` — lint before writing and raise :class:`LintError` if any
+          error-severity issue exists (destination is not written).
+        """
+        return self._lint_on_save
+
+    @lint_on_save.setter
+    def lint_on_save(self, mode: LintOnSaveMode) -> None:
+        if mode not in _LINT_ON_SAVE_MODES:
+            valid = ", ".join(repr(m) for m in _LINT_ON_SAVE_MODES)
+            raise ValueError(f"lint_on_save must be one of {valid}, got {mode!r}")
+        self._lint_on_save = mode
 
     @property
     def paragraphs(self) -> List[Paragraph]:
@@ -349,8 +395,16 @@ class Document(ElementProxy):
         """Save this document to `path_or_stream`.
 
         `path_or_stream` can be either a path to a filesystem location (a string) or a
-        file-like object.
+        file-like object.  Honours :attr:`lint_on_save` when set to ``"warn"``
+        or ``"raise"``.
         """
+        if self._lint_on_save != "off":
+            report = self.lint()
+            if report.has_errors:
+                if self._lint_on_save == "raise":
+                    raise LintError(report.summary(), report=report)
+                for issue in report.errors:
+                    logger.warning("%s", issue)
         self._part.save(path_or_stream)
 
     @property
@@ -378,6 +432,15 @@ class Document(ElementProxy):
         list.
         """
         return self._body.tables
+
+    def tidy(self, *, tol: int | Length | None = None) -> list[str]:
+        """Apply safe automatic fixes (clamp wide tables/images, set keep-with-next).
+
+        Returns a list of human-readable descriptions of every fix applied.
+        """
+        from power_docx.lint import tidy_document
+
+        return tidy_document(self, tol=tol)
 
     @property
     def _block_width(self) -> Length:

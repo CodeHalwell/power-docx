@@ -123,16 +123,18 @@ for level in (1, 2, 3):
     doc.styles[f"Heading {level}"].paragraph_format.keep_with_next = True
 ```
 
-## 5. Round-trip verification
+## 5. Lint, tidy, and verify round-trip
 
-Before declaring a generated `.docx` done, reload it from disk (or `BytesIO`)
-and verify structure and dimensions:
+Before declaring a generated `.docx` done, run `doc.lint()` / `doc.tidy()` (see
+`references/lint.md`) and reload from disk (or `BytesIO`):
 
 ```python
 from io import BytesIO
 from power_docx import Document
 
 def verify_round_trip(doc) -> Document:
+    doc.tidy()
+    assert doc.lint().is_clean
     buf = BytesIO()
     doc.save(buf)
     buf.seek(0)
@@ -141,10 +143,9 @@ def verify_round_trip(doc) -> Document:
 
 ## Roadmap note
 
-Upcoming phases build directly on Phase 2's geometry model (see `ROADMAP.md`):
+Upcoming phases build directly on the Phase 2–3 layout and linting core (see
+`ROADMAP.md`):
 
-- **Phase 3 (`2.3.0`)**: `document.lint()`, `tidy()`, `audit()`, and
-  `power-docx lint` CLI.
 - **Phase 4 (`2.4.0`)**: Pillow-backed font registry and line/page estimator.
 - **Phase 5–7 (`2.5.0`–`2.7.0`)**: declarative `compose.from_spec`,
   `DesignTokens`, and `render.py` / `power-docx review`.
