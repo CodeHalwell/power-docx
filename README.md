@@ -12,7 +12,7 @@ It is a pure-Python library for creating, reading, and updating Microsoft Word
   it can be installed side-by-side with upstream `python-docx`). When migrating
   code, replace `docx` with `power_docx` in imports.
 - Current version is defined in `src/power_docx/__init__.py` (`__version__`).
-- Python 3.9+ supported. Runtime deps: `lxml`, `typing_extensions`.
+- Python 3.10+ supported. Runtime deps: `lxml`, `typing_extensions`.
 - See [ROADMAP.md](ROADMAP.md) for where the fork is headed: page-aware
   authoring, a bundled agent skill, declarative specs, lint/audit, and a
   render-and-review loop — the power-pptx learnings applied to Word documents.

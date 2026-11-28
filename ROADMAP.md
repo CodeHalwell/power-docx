@@ -83,7 +83,7 @@ Make the fork a well-run, agent-readable repository before adding features.
 - [x] `AGENTS.md` + `CLAUDE.md` repo guidance for coding agents. `[low/high]`
 - [x] `CONTRIBUTING.md`, PR template, commit-prefix and `HISTORY.rst`
   conventions. `[low/med]`
-- [x] GitHub Actions CI: pytest + behave matrix over Python 3.9–3.13, ruff;
+- [x] GitHub Actions CI: pytest + behave matrix over Python 3.10–3.15, ruff;
   drop legacy `.travis.yml` (`pyright` strict gating tracked in Phase 8).
   `[med/high]`
 - [x] This `ROADMAP.md`. `[low/med]`

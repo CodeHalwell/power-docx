@@ -73,7 +73,7 @@ uv run pyright                 # strict mode over src/power_docx + tests --
 ```
 
 CI (`.github/workflows/ci.yml`) runs the pytest + behave matrix on Python
-3.9–3.13 plus ruff; keep them green.
+3.10–3.15 plus ruff; keep them green.
 
 The Sphinx documentation under `docs/` can be built with:
 

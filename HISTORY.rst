@@ -17,6 +17,9 @@ Unreleased
   ``.claude/skills/power-docx/``, with ``power_docx.skill.install_skill()`` /
   ``skill_root()``, ``python -m power_docx.skill`` / ``power-docx-skill`` CLI
   (with refuse-to-clobber guards), and a ``Coding agents`` user guide.
+- Drop Python 3.9 support; require Python 3.10+ and verify compatibility across
+  Python 3.10–3.15 (fixing pyparsing 3.3+ and pytest 9+ deprecation warnings in
+  the test suite).
 
 
 1.2.0 (2025-06-16)
