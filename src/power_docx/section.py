@@ -14,11 +14,12 @@ from power_docx.text.paragraph import Paragraph
 
 if TYPE_CHECKING:
     from power_docx.enum.section import WD_ORIENTATION, WD_SECTION_START
+    from power_docx.layout import ContentBox, PageSize
     from power_docx.oxml.document import CT_Document
     from power_docx.oxml.section import CT_SectPr
     from power_docx.parts.document import DocumentPart
     from power_docx.parts.story import StoryPart
-    from power_docx.shared import Length
+    from power_docx.shared import Emu, Length
 
 
 class Section:
@@ -243,6 +244,105 @@ class Section:
         self._sectPr.start_type = value
 
     @property
+    def content_box(self) -> ContentBox:
+        """Read-only :class:`~power_docx.layout.ContentBox` for this section.
+
+        Computes the usable text column (page size minus margins and gutter)
+        without mutating XML.
+        """
+        from power_docx.layout import ContentBox
+
+        return ContentBox.from_section(self)
+
+    @property
+    def content_height(self) -> Emu:
+        """Usable text-column height (page height minus top and bottom margins) in EMU."""
+        return self.content_box.height
+
+    @property
+    def content_width(self) -> Emu:
+        """Usable text-column width (page width minus margins and gutter) in EMU."""
+        return self.content_box.width
+
+    def link_headers_and_footers(
+        self,
+        *,
+        include_first_page: bool = False,
+        include_even_page: bool = False,
+    ) -> Section:
+        """Link this section's headers and footers back to the preceding section.
+
+        Links primary :attr:`header` and :attr:`footer` by default; pass
+        ``include_first_page=True`` and/or ``include_even_page=True`` to link
+        those variants as well.  Returns ``self``.
+        """
+        self.header.is_linked_to_previous = True
+        self.footer.is_linked_to_previous = True
+        if include_first_page:
+            self.first_page_header.is_linked_to_previous = True
+            self.first_page_footer.is_linked_to_previous = True
+        if include_even_page:
+            self.even_page_header.is_linked_to_previous = True
+            self.even_page_footer.is_linked_to_previous = True
+        return self
+
+    def set_margins(
+        self,
+        *,
+        all: int | Length | None = None,
+        x: int | Length | None = None,
+        y: int | Length | None = None,
+        top: int | Length | None = None,
+        bottom: int | Length | None = None,
+        left: int | Length | None = None,
+        right: int | Length | None = None,
+        gutter: int | Length | None = None,
+    ) -> Section:
+        """Configure page margins and optional gutter on this section.
+
+        Per-side kwargs override ``x``/``y``, which override ``all``.  Returns
+        ``self``.
+        """
+        from power_docx.layout import set_margins
+
+        return set_margins(
+            self,
+            all=all,
+            x=x,
+            y=y,
+            top=top,
+            bottom=bottom,
+            left=left,
+            right=right,
+            gutter=gutter,
+        )
+
+    def set_orientation(self, orientation: WD_ORIENTATION) -> Section:
+        """Set section *orientation* and ensure ``page_width``/``page_height`` match.
+
+        Idempotent: calling ``section.set_orientation(WD_ORIENT.LANDSCAPE)`` on
+        a section that is already landscape preserves its landscape dimensions.
+        Returns ``self``.
+        """
+        from power_docx.layout import set_section_orientation
+
+        return set_section_orientation(self, orientation)
+
+    def set_page_size(
+        self,
+        size: PageSize | str,
+        *,
+        orientation: WD_ORIENTATION | None = None,
+    ) -> Section:
+        """Apply a :class:`~power_docx.layout.PageSize` preset or name to this section.
+
+        Returns ``self``.
+        """
+        from power_docx.layout import set_page_size
+
+        return set_page_size(self, size, orientation=orientation)
+
+    @property
     def top_margin(self) -> Length | None:
         """|Length| object representing the top margin for all pages in this section in
         English Metric Units."""
@@ -251,6 +351,28 @@ class Section:
     @top_margin.setter
     def top_margin(self, value: Length | None):
         self._sectPr.top_margin = value
+
+    def unlink_headers_and_footers(
+        self,
+        *,
+        include_first_page: bool = False,
+        include_even_page: bool = False,
+    ) -> Section:
+        """Unlink this section's headers and footers from the preceding section.
+
+        Unlinks primary :attr:`header` and :attr:`footer` by default; pass
+        ``include_first_page=True`` and/or ``include_even_page=True`` to unlink
+        those variants as well.  Returns ``self``.
+        """
+        self.header.is_linked_to_previous = False
+        self.footer.is_linked_to_previous = False
+        if include_first_page:
+            self.first_page_header.is_linked_to_previous = False
+            self.first_page_footer.is_linked_to_previous = False
+        if include_even_page:
+            self.even_page_header.is_linked_to_previous = False
+            self.even_page_footer.is_linked_to_previous = False
+        return self
 
 
 class Sections(Sequence[Section]):

@@ -15,8 +15,9 @@ It is a pure-Python library for creating, reading, and updating Word 2007+
   it can be installed side-by-side with upstream `python-docx`). When migrating
   code, replace `docx` with `power_docx` in imports.
 - Current version is defined in `src/power_docx/__init__.py` (`__version__`).
-- Python 3.9+ supported. Runtime deps: `lxml`, `typing_extensions`. The minimum
-  versions in `pyproject.toml` are the oldest the suite passes on.
+- Python 3.10+ supported (tested on 3.10–3.15). Runtime deps: `lxml`,
+  `typing_extensions`. The minimum versions in `pyproject.toml` are the oldest
+  the suite passes on.
 
 ### Why the fork exists: a native agentic library
 
@@ -44,6 +45,7 @@ src/power_docx/        # the library (importable package)
   api.py               # Document() factory entry point
   package.py           # OpcPackage graph
   document.py          # Document object
+  layout.py            # PageSize, ContentBox, and page-aware geometry helpers
   blkcntnr.py          # BlockItemContainer (paragraphs + tables in a story)
   section.py           # Section/Sections: page size, margins, headers/footers
   table.py             # Table, rows, columns, cells, merge
@@ -101,7 +103,7 @@ uv run pyright                 # strict mode, configured in pyproject.toml --
 
 A PR must keep all of these green:
 
-1. **test** — `pytest` and `behave` across Python 3.9–3.13.
+1. **test** — `pytest` and `behave` across Python 3.10–3.15.
 2. **quality** — `ruff check` over `src`, `tests`, and `features`.
 
 `pyright` strict is configured (`[tool.pyright]` in `pyproject.toml`) but not

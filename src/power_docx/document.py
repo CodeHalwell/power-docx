@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import IO, TYPE_CHECKING, Iterator, List, Sequence
 
 from power_docx.blkcntnr import BlockItemContainer
-from power_docx.enum.section import WD_SECTION
+from power_docx.enum.section import WD_ORIENT, WD_SECTION
 from power_docx.enum.text import WD_BREAK
 from power_docx.section import Section, Sections
 from power_docx.shared import ElementProxy, Emu, Inches, Length
@@ -17,9 +17,12 @@ from power_docx.text.run import Run
 if TYPE_CHECKING:
     import power_docx.types as t
     from power_docx.comments import Comment, Comments
+    from power_docx.enum.section import WD_ORIENTATION
+    from power_docx.layout import ContentBox, PageSize
     from power_docx.oxml.document import CT_Body, CT_Document
     from power_docx.parts.document import DocumentPart
     from power_docx.settings import Settings
+    from power_docx.shape import InlineShape
     from power_docx.styles.style import ParagraphStyle, _TableStyle
     from power_docx.table import Table
     from power_docx.text.paragraph import Paragraph
@@ -87,6 +90,15 @@ class Document(ElementProxy):
 
         return comment
 
+    def add_continuous_section(self, *, link_headers_and_footers: bool = True) -> Section:
+        """Add a continuous section at the end of the document.
+
+        Shorthand for ``add_section(WD_SECTION.CONTINUOUS, ...)``.
+        """
+        return self.add_section(
+            WD_SECTION.CONTINUOUS, link_headers_and_footers=link_headers_and_footers
+        )
+
     def add_heading(self, text: str = "", level: int = 1):
         """Return a heading paragraph newly added to the end of the document.
 
@@ -99,6 +111,23 @@ class Document(ElementProxy):
             raise ValueError("level must be in range 0-9, got %d" % level)
         style = "Title" if level == 0 else "Heading %d" % level
         return self.add_paragraph(text, style)
+
+    def add_landscape_section(
+        self,
+        start_type: WD_SECTION = WD_SECTION.NEW_PAGE,
+        *,
+        link_headers_and_footers: bool = True,
+    ) -> Section:
+        """Add a landscape-oriented section at the end of the document.
+
+        Automatically sets ``orientation = WD_ORIENT.LANDSCAPE`` and swaps
+        ``page_width``/``page_height`` if needed.
+        """
+        return self.add_section(
+            start_type,
+            orientation=WD_ORIENT.LANDSCAPE,
+            link_headers_and_footers=link_headers_and_footers,
+        )
 
     def add_page_break(self):
         """Return newly |Paragraph| object containing only a page break."""
@@ -123,7 +152,11 @@ class Document(ElementProxy):
         image_path_or_stream: str | IO[bytes],
         width: int | Length | None = None,
         height: int | Length | None = None,
-    ):
+        *,
+        max_width: int | Length | None = None,
+        max_height: int | Length | None = None,
+        fit_to_width: bool = False,
+    ) -> InlineShape:
         """Return new picture shape added in its own paragraph at end of the document.
 
         The picture contains the image at `image_path_or_stream`, scaled based on
@@ -133,34 +166,151 @@ class Document(ElementProxy):
         aspect ratio of the image. The native size of the picture is calculated using
         the dots-per-inch (dpi) value specified in the image file, defaulting to 72 dpi
         if no value is specified, as is often the case.
+
+        Column-safe bounds:
+        * Pass ``fit_to_width=True`` to clamp the picture proportionally to
+          :attr:`content_width` (never upscaling images that already fit).
+        * Pass ``max_width`` and/or ``max_height`` to clamp proportionally to
+          explicit bounds (if both ``fit_to_width=True`` and ``max_width`` are
+          provided, the stricter of the two applies).
         """
         run = self.add_paragraph().add_run()
-        return run.add_picture(image_path_or_stream, width, height)
+        if not fit_to_width and max_width is None and max_height is None:
+            return run.add_picture(image_path_or_stream, width, height)
 
-    def add_section(self, start_type: WD_SECTION = WD_SECTION.NEW_PAGE):
+        effective_max_width: int | Length | None = max_width
+        if fit_to_width:
+            col_w = self.content_width
+            effective_max_width = (
+                Emu(min(int(max_width), int(col_w))) if max_width is not None else col_w
+            )
+        return run.add_picture(
+            image_path_or_stream,
+            width,
+            height,
+            max_width=effective_max_width,
+            max_height=max_height,
+        )
+
+    def add_portrait_section(
+        self,
+        start_type: WD_SECTION = WD_SECTION.NEW_PAGE,
+        *,
+        link_headers_and_footers: bool = True,
+    ) -> Section:
+        """Add a portrait-oriented section at the end of the document.
+
+        Automatically sets ``orientation = WD_ORIENT.PORTRAIT`` and swaps
+        ``page_width``/``page_height`` if needed.
+        """
+        return self.add_section(
+            start_type,
+            orientation=WD_ORIENT.PORTRAIT,
+            link_headers_and_footers=link_headers_and_footers,
+        )
+
+    def add_section(
+        self,
+        start_type: WD_SECTION = WD_SECTION.NEW_PAGE,
+        *,
+        orientation: WD_ORIENTATION | None = None,
+        page_size: PageSize | str | None = None,
+        link_headers_and_footers: bool = True,
+    ) -> Section:
         """Return a |Section| object newly added at the end of the document.
 
         The optional `start_type` argument must be a member of the :ref:`WdSectionStart`
         enumeration, and defaults to ``WD_SECTION.NEW_PAGE`` if not provided.
+
+        Optional keyword arguments:
+        * `orientation`: flip the new section to ``WD_ORIENT.PORTRAIT`` or
+          ``WD_ORIENT.LANDSCAPE`` (swapping page dimensions as needed).
+        * `page_size`: apply a :class:`~power_docx.layout.PageSize` preset or
+          paper name (e.g. ``"A4"``).
+        * `link_headers_and_footers`: set to ``False`` to immediately unlink the
+          new section's primary header and footer from the preceding section.
         """
         new_sectPr = self._element.body.add_section_break()
         new_sectPr.start_type = start_type
-        return Section(new_sectPr, self._part)
+        section = Section(new_sectPr, self._part)
+        if page_size is not None:
+            section.set_page_size(page_size, orientation=orientation)
+        elif orientation is not None:
+            section.set_orientation(orientation)
+        if not link_headers_and_footers:
+            section.unlink_headers_and_footers()
+        return section
 
-    def add_table(self, rows: int, cols: int, style: str | _TableStyle | None = None):
+    def add_table(
+        self,
+        rows: int,
+        cols: int,
+        style: str | _TableStyle | None = None,
+        *,
+        width: int | Length | None = None,
+        col_widths: Sequence[int | Length] | None = None,
+        col_ratios: Sequence[float] | None = None,
+        autofit: bool | None = None,
+    ) -> Table:
         """Add a table having row and column counts of `rows` and `cols` respectively.
 
         `style` may be a table style object or a table style name. If `style` is |None|,
         the table inherits the default table style of the document.
+
+        Optional column-sizing controls (all keyword-only):
+        * `width`: explicit total table width (defaults to :attr:`content_width`
+          when `col_ratios` is supplied).
+        * `col_widths`: explicit per-column widths (sets fixed layout, grid
+          columns, cell widths, and ``<w:tblW>``).
+        * `col_ratios`: relative column weights apportioned across `width` (or
+          :attr:`content_width`) in twips so column widths sum exactly to the
+          target width.
+        * `autofit`: override ``table.autofit`` (defaults to ``False`` whenever
+          `col_widths`, `col_ratios`, or `width` is specified).
         """
-        table = self._body.add_table(rows, cols, self._block_width)
+        if col_widths is not None and col_ratios is not None:
+            raise ValueError("specify at most one of `col_widths` or `col_ratios`")
+
+        if width is None and col_widths is None and col_ratios is None and autofit is None:
+            table = self._body.add_table(rows, cols, self._block_width)
+            table.style = style
+            return table
+
+        target_width = Emu(int(width)) if width is not None else self.content_width
+        table = self._body.add_table(rows, cols, target_width)
         table.style = style
+        effective_autofit = False if autofit is None else autofit
+
+        if col_widths is not None:
+            table.set_column_widths(col_widths, autofit=effective_autofit)
+        elif col_ratios is not None:
+            table.fit_to_width(target_width, ratios=col_ratios, autofit=effective_autofit)
+        elif width is not None:
+            table.fit_to_width(target_width, autofit=effective_autofit)
+        elif autofit is not None:
+            table.autofit = autofit
+
         return table
 
     @property
     def comments(self) -> Comments:
         """A |Comments| object providing access to comments added to the document."""
         return self._part.comments
+
+    @property
+    def content_box(self) -> ContentBox:
+        """Read-only :class:`~power_docx.layout.ContentBox` of the active (last) section."""
+        return self.sections[-1].content_box
+
+    @property
+    def content_height(self) -> Emu:
+        """Usable text-column height of the active (last) section, in EMU."""
+        return self.content_box.height
+
+    @property
+    def content_width(self) -> Emu:
+        """Usable text-column width of the active (last) section, in EMU."""
+        return self.content_box.width
 
     @property
     def core_properties(self):
@@ -236,7 +386,8 @@ class Document(ElementProxy):
         page_width = section.page_width or Inches(8.5)
         left_margin = section.left_margin or Inches(1)
         right_margin = section.right_margin or Inches(1)
-        return Emu(page_width - left_margin - right_margin)
+        gutter = section.gutter if isinstance(section.gutter, int) else 0
+        return Emu(page_width - left_margin - right_margin - gutter)
 
     @property
     def _body(self) -> _Body:

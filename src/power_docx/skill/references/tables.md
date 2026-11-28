@@ -3,31 +3,20 @@
 ## Creating a table that fits the text column
 
 `doc.add_table(rows, cols, style=None)` defaults to `Normal Table` (no visible
-borders). Pass `style="Table Grid"` (or a template table style) and compute
-column widths from the active section's text column.
-
-**Critical Word quirk:** Setting `table.columns[i].width` alone updates
-`<w:tblGrid>`, which Word often ignores when rendering. To make column widths
-stick in Word and LibreOffice, set `table.autofit = False` **and** assign
-`cell.width` on every cell in each column:
+borders). Pass `style="Table Grid"` and `col_ratios=[...]` (or `col_widths=[...]`)
+so `power-docx` sets fixed layout (`table.autofit = False`), updates
+`<w:tblGrid>`, updates every cell's `<w:tcW>` (including merged spans), and
+updates `<w:tblW>` in exact integer twips:
 
 ```python
 from power_docx import Document
 from power_docx.enum.table import WD_ALIGN_VERTICAL, WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
-from power_docx.shared import Emu, Inches, Pt
+from power_docx.shared import Inches, Pt
 
 doc = Document()
-sec = doc.sections[0]
-sec.left_margin = Inches(1.0)
-sec.right_margin = Inches(1.0)
-col_w = Emu(sec.page_width - sec.left_margin - sec.right_margin - (sec.gutter or 0))
+doc.sections[0].set_margins(all=Inches(1.0))  # 6.5" text column
 
-# Allocate proportional column widths that sum exactly to the text column
-fractions = (0.25, 0.25, 0.50)
-widths = [Emu(int(col_w * f)) for f in fractions]
-
-table = doc.add_table(rows=1, cols=3, style="Table Grid")
-table.autofit = False
+table = doc.add_table(rows=1, cols=3, style="Table Grid", col_ratios=[1, 1, 2])
 table.alignment = WD_TABLE_ALIGNMENT.CENTER
 
 headers = ("Component", "Owner", "Status")
@@ -36,25 +25,25 @@ hdr_row.height = Pt(24)
 hdr_row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
 
 for idx, title in enumerate(headers):
-    table.columns[idx].width = widths[idx]
     cell = hdr_row.cells[idx]
-    cell.width = widths[idx]
     cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-    p = cell.paragraphs[0]
-    run = p.add_run(title)
+    run = cell.paragraphs[0].add_run(title)
     run.bold = True
 
 records = [
     ("Parser", "Core", "Shipped"),
-    ("Layout", "Agents", "In progress"),
+    ("Layout", "Agents", "Shipped"),
 ]
 for record in records:
-    row = table.add_row()
+    row = table.add_row()  # automatically inherits grid column widths
     for idx, value in enumerate(record):
         cell = row.cells[idx]
-        cell.width = widths[idx]
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         cell.text = value
+
+# Inspect or re-fit any existing table:
+print(table.total_width, table.column_widths)
+table.fit_to_width(doc.content_width)
 ```
 
 ## Accessing cells and building formatted cell content

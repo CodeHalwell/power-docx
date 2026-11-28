@@ -101,3 +101,24 @@ class InlineShape:
     def width(self, cx: Length):
         self._inline.extent.cx = cx
         self._inline.graphic.graphicData.pic.spPr.cx = cx
+
+    def fit_to(
+        self,
+        *,
+        max_width: int | Length | None = None,
+        max_height: int | Length | None = None,
+    ) -> InlineShape:
+        """Scale this inline shape down proportionally to fit within *max_width*/*max_height*.
+
+        Never upscales a shape that already fits.  Returns ``self``.
+        """
+        from power_docx.layout import clamp_dimensions
+
+        cur_w, cur_h = self.width, self.height
+        new_w, new_h = clamp_dimensions(
+            cur_w, cur_h, max_width=max_width, max_height=max_height, preserve_aspect=True
+        )
+        if int(new_w) != int(cur_w) or int(new_h) != int(cur_h):
+            self.width = new_w
+            self.height = new_h
+        return self

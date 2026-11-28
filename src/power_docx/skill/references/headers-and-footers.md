@@ -43,7 +43,8 @@ For sections after the first (`doc.sections[1:]`), `is_linked_to_previous`
 defaults to **`True`**. Editing a linked header/footer silently edits the
 *previous* section's header/footer instead of creating a new one!
 
-Always unlink before customizing:
+Unlink when creating the section (`link_headers_and_footers=False`), or call
+`section.unlink_headers_and_footers()`:
 
 ```python
 from power_docx import Document
@@ -52,13 +53,17 @@ from power_docx.enum.section import WD_SECTION
 doc = Document()
 doc.sections[0].header.paragraphs[0].text = "Chapter 1"
 
-sec2 = doc.add_section(WD_SECTION.NEW_PAGE)
-sec2.header.is_linked_to_previous = False      # MUST unlink first
+sec2 = doc.add_section(WD_SECTION.NEW_PAGE, link_headers_and_footers=False)
 sec2.header.paragraphs[0].text = "Chapter 2"
+
+# Or unlink/re-link an existing section later:
+sec2.link_headers_and_footers()
+sec2.unlink_headers_and_footers(include_first_page=True)
 ```
 
-Setting `is_linked_to_previous = True` removes that section's own header/footer
-part so it inherits from the preceding section again.
+Setting `is_linked_to_previous = True` (or calling `link_headers_and_footers()`)
+removes that section's own header/footer part so it inherits from the preceding
+section again.
 
 ## Distinct first-page and odd/even headers
 
@@ -87,17 +92,12 @@ header and footer tables:
 ```python
 from power_docx import Document
 from power_docx.enum.text import WD_ALIGN_PARAGRAPH
-from power_docx.shared import Emu
 
 doc = Document()
 sec = doc.sections[0]
-col_w = Emu(sec.page_width - sec.left_margin - sec.right_margin - (sec.gutter or 0))
 
-tbl = sec.header.add_table(rows=1, cols=2, width=col_w)
-tbl.autofit = False
-half = Emu(col_w // 2)
-tbl.cell(0, 0).width = half
-tbl.cell(0, 1).width = half
+tbl = sec.header.add_table(rows=1, cols=2, width=sec.content_width)
+tbl.fit_to_width(sec.content_width)
 tbl.cell(0, 0).paragraphs[0].text = "Project Spec"
 right_p = tbl.cell(0, 1).paragraphs[0]
 right_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
