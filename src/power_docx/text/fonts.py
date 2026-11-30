@@ -465,7 +465,7 @@ class _Font:
         for i in range(count):
             offset = i * 16
             tag_bytes, _checksum, off, len_ = unpack_from(tmpl, bufr, offset)
-            yield cast("bytes", tag_bytes).decode("utf-8"), int(off), int(len_)
+            yield bytes(tag_bytes).decode("utf-8"), int(off), int(len_)
 
     @lazyproperty
     def _tables(self) -> dict[str, _BaseTable]:

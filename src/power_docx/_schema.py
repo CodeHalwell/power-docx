@@ -171,6 +171,11 @@ def schema_validation_available() -> bool:
     )
 
 
+def _parse_xsd_file(path: Path, parser: Any) -> Any:
+    """Parse an XSD file with hardened *parser*."""
+    return etree.parse(str(path), parser)  # pyright: ignore[reportUnknownVariableType]
+
+
 def _schema_for_namespace(namespace: str | None) -> Any | None:
     """Return a cached compiled ``etree.XMLSchema`` for *namespace*, or ``None``."""
     if not namespace:
@@ -183,14 +188,12 @@ def _schema_for_namespace(namespace: str | None) -> Any | None:
     if namespace == _WML_NS:
         schema = etree.XMLSchema(etree.fromstring(_WML_WRAPPER_XSD, parser))
     elif namespace == _DML_NS:
-        schema = etree.XMLSchema(etree.parse(str(_XSD_DIR / "dml-main.xsd"), parser))
+        schema = etree.XMLSchema(_parse_xsd_file(_XSD_DIR / "dml-main.xsd", parser))
     elif namespace == _CT_NS:
-        schema = etree.XMLSchema(
-            etree.parse(str(_OPC_XSD_DIR / "opc-contentTypes.xsd"), parser)
-        )
+        schema = etree.XMLSchema(_parse_xsd_file(_OPC_XSD_DIR / "opc-contentTypes.xsd", parser))
     elif namespace == _PKG_REL_NS:
         schema = etree.XMLSchema(
-            etree.parse(str(_OPC_XSD_DIR / "opc-relationships.xsd"), parser)
+            _parse_xsd_file(_OPC_XSD_DIR / "opc-relationships.xsd", parser)
         )
 
     if schema is not None:
