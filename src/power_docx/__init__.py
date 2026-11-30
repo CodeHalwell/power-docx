@@ -30,6 +30,7 @@ from power_docx.text.measurement import (
     TextMeasurement,
     measure_text,
 )
+from power_docx.validation import ValidationReport, validate_document
 
 if TYPE_CHECKING:
     from power_docx.opc.part import Part
@@ -50,11 +51,13 @@ __all__ = [
     "RendererUnavailable",
     "SpecError",
     "TextMeasurement",
+    "ValidationReport",
     "audit",
     "font_is_installed",
     "measure_text",
     "register_font_dir",
     "register_font_family",
+    "validate_document",
 ]
 
 

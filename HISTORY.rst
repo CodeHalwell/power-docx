@@ -91,6 +91,17 @@ Unreleased
   ``audit.md``, ``lint.json``, ``lint.sarif``, ``manifest.json``, ``REVIEW.md``,
   and an ``index.html`` gallery (plus ``--no-render`` static validation mode
   and batch review support).
+- Add Phase 8 OOXML schema validation, round-trip integration gates, and
+  scoped ``pyright`` strict CI gate: bundle ISO/IEC 29500 (ECMA-376)
+  WML/DML/OPC XSD schemas under ``power_docx/schemas/`` (byte-identical to
+  ``ref/xsd/``); add ``power_docx.validation`` (``validate_document()``,
+  ``ValidationReport``, ``Document.validate()``, ``assert_schema_valid()``,
+  ``iter_schema_violations()``, ``roundtrip_changes()``, ``document_bytes()``,
+  ``schema_validation_available()``) with offline hardened ``lxml`` parsing,
+  ISO/IEC 29500-3 MCE preprocessing, and Word repair-trigger package checks;
+  wire schema validation into ``power_docx.review.review_document()``; add the
+  release-blocking ``tests/integration/test_roundtrip_and_schema.py`` suite;
+  and enforce ``pyright -p pyright-ci.json`` in GitHub Actions CI.
 
 
 1.2.0 (2025-06-16)
