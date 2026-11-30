@@ -111,6 +111,14 @@ Unreleased
   add ``docs/user/examples.rst``, modernize Sphinx configuration (``sphinx>=7.4``
   + ``furo`` theme) for Python 3.10–3.15, refresh ``README.md``, and deploy
   Sphinx HTML docs to GitHub Pages via ``.github/workflows/pages.yml``.
+- Add a 10-document real-world showcase bank under ``examples/real_world/``
+  (with 10 distinct ``DesignTokens`` brand identities in ``_brands.py``,
+  reusable callout/KPI/table/chart/signature helpers in ``_common.py``, and
+  ``build_all.py`` runner) covering board reports, engineering RFCs, commercial
+  SOWs/invoices, CISO security briefings, research whitepapers, declarative
+  GTM playbooks, regulated A4 clinical protocols, executive offer letters, SRE
+  postmortem memos, and multilingual global handbooks, verified continuously in
+  ``tests/test_examples.py``.
 
 
 1.2.0 (2025-06-16)

@@ -10,6 +10,7 @@ checkout or installed package and is verified continuously by `pytest`
 
 | Directory | What it demonstrates | Quick run |
 |---|---|---|
+| [`real_world/`](real_world/) | **10-document showcase bank** across finance, engineering RFCs, legal/SOW, cybersecurity, research whitepapers, declarative GTM playbooks, clinical protocols, executive letters, SRE postmortems, and multilingual global handbooks — each with its own brand tokens and full XSD + round-trip verification. | `python examples/real_world/build_all.py` |
 | [`starter_pack/`](starter_pack/) | Three curated `DesignTokens` sets (`modern`, `classic`, `editorial`) plus ready-to-copy `memo`, `report`, and `letter` builders and a preview generator. | `python examples/starter_pack/build_preview.py` |
 | [`from_spec_report/`](from_spec_report/) | Data-driven quarterly report generated declaratively from a YAML specification (`report_spec.yaml`) with `{{var}}` interpolation, portrait + landscape sections, repeating-header tables, embedded images, and `safe=True`. | `python examples/from_spec_report/generate_report.py` |
 | [`stress_test/`](stress_test/) | Bug-surfacing torture suite exercising every Phase 2–8 API surface through a 5-check harness (`build`, `lint`, `round-trip`, `reopen`, and ISO/IEC 29500 XSD `schema`). | `python examples/stress_test/_harness.py` |

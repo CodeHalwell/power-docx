@@ -4,10 +4,53 @@ Examples and stress-test suite
 ==============================
 
 The repository ships runnable, self-contained examples under ``examples/``
-covering every ``power-docx`` workflow from curated starter documents to
-declarative YAML reports and a full Phase 2–8 torture suite. Every example is
-executed continuously in ``pytest`` (``tests/test_examples.py``) so it stays
-verified against every release.
+covering every ``power-docx`` workflow from a 10-document real-world showcase
+bank to curated starter builders, declarative YAML reports, and a full Phase 2–8
+torture suite. Every example is executed continuously in ``pytest``
+(``tests/test_examples.py``) so it stays verified against every release.
+
+Real-world showcase bank (``examples/real_world/``)
+---------------------------------------------------
+
+Ten complete, domain-authentic Word documents with ten distinct
+:class:`~power_docx.design.DesignTokens` brand identities demonstrating the
+entire ``power-docx`` feature surface end-to-end:
+
+1. ``01_quarterly_board_report.py`` — ``report`` recipe, KPI card strip, Pillow
+   bar chart, ``theme1.xml``, unlinked A4 landscape P&L appendix, and comments.
+2. ``02_engineering_rfc.py`` — ``DesignTokens.from_seed(..., harmony="analogous")``,
+   tab-stop metadata, architecture block diagram, merged alternatives matrix,
+   and ``Code`` / ``Code Char`` styles.
+3. ``03_commercial_invoice_and_sow.py`` — odd/even headers, tab-stop letterhead,
+   nested milestone table inside a cell, merged subtotal/total rows, and
+   signature block.
+4. ``04_security_audit_briefing.py`` — CISO risk briefing with 4×4 Pillow risk
+   heatmap, severity-shaded findings register, ``audit()``, and static
+   ``doc.review(..., render=False)`` verification.
+5. ``05_research_whitepaper.py`` — ``article`` recipe, editorial serif styling,
+   continuous section break, dual-line chart, hanging-indent bibliography, and
+   ``measure_text()`` / ``estimate_pages()``.
+6. ``06_product_launch_playbook.py`` — 100% declarative
+   :func:`power_docx.compose.from_spec` (``safe=True``), ``{{var}}``
+   interpolation, custom styles, nested lists, spanned tables, and landscape
+   battlecard.
+7. ``07_clinical_trial_protocol.py`` — ISO A4 + 0.25in binding gutter, running
+   header tables, multi-level merged Schedule of Assessments matrix, SAE
+   workflow diagram, and ``lint_on_save = "raise"``.
+8. ``08_executive_offer_letter.py`` — ``letter`` recipe on ``PageSize.EXECUTIVE``
+   stationery, compensation & equity schedule table, and dual signatures.
+9. ``09_incident_postmortem_memo.py`` — ``memo`` recipe, latency-spike chart,
+   exact ``col_widths`` UTC timeline, multi-run comment, and ``doc.tidy()``.
+10. ``10_multilingual_global_handbook.py`` — Unicode/CJK/accented text
+    (EN/FR/DE/ES/JA/ZH/KO), ``TextFitter`` / ``truncate_text``, three mixed
+    orientations (Portrait → A4 Landscape → Portrait), and
+    ``iter_inner_content()``.
+
+Build and validate all 10 documents::
+
+    python examples/real_world/build_all.py                # write to _out/
+    python examples/real_world/build_all.py 01 06 10       # build subset
+    python examples/real_world/build_all.py --review       # also emit review bundles
 
 Starter pack (``examples/starter_pack/``)
 -----------------------------------------
