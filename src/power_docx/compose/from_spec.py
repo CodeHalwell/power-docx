@@ -70,6 +70,7 @@ _VALID_TOP_KEYS: frozenset[str] = frozenset(
     {
         "blocks",
         "comments",
+        "design",
         "even_page_footer",
         "even_page_header",
         "first_page_footer",
@@ -698,6 +699,10 @@ def from_spec(
     if "properties" in spec and spec["properties"] is not None:
         _apply_properties(doc, spec["properties"], ctx)
 
+    # 2.5 Design tokens (applied before custom `styles` so styles can refine them)
+    if "design" in spec and spec["design"] is not None:
+        _apply_design(doc, spec["design"], ctx)
+
     # 3. Styles
     if "styles" in spec and spec["styles"] is not None:
         _apply_styles(doc, spec["styles"], ctx)
@@ -849,6 +854,130 @@ def _apply_properties(doc: DocumentObject, raw: Any, ctx: _Context) -> None:
             cp.revision = _require_int(value, field_path, minimum=1)
         elif key in _VALID_PROP_DT_KEYS:
             setattr(cp, key, _parse_datetime(value, field_path))
+
+
+_VALID_DESIGN_KEYS: frozenset[str] = frozenset(
+    {
+        "body_font",
+        "code_font",
+        "harmony",
+        "heading_font",
+        "overrides",
+        "palette",
+        "preset",
+        "seed",
+        "spacings",
+        "typography",
+        "update_theme",
+    }
+)
+
+
+def _apply_design(doc: DocumentObject, raw: Any, ctx: _Context) -> None:
+    from power_docx.design import DesignTokens, apply_tokens
+
+    update_theme = True
+    if isinstance(raw, DesignTokens):
+        tokens = raw
+    elif isinstance(raw, str):
+        preset_name = ctx.render_str(raw, "design")
+        try:
+            tokens = DesignTokens.from_preset(preset_name)
+        except (ValueError, TypeError) as exc:
+            raise _spec_error("design", str(exc)) from exc
+    elif isinstance(raw, Mapping):
+        design_map = _require_mapping(raw, "design")
+        _reject_unknown_keys(design_map, _VALID_DESIGN_KEYS, "design")
+        if "update_theme" in design_map:
+            update_theme = _require_bool(design_map["update_theme"], "design.update_theme")
+
+        has_preset = "preset" in design_map and design_map["preset"] is not None
+        has_seed = "seed" in design_map and design_map["seed"] is not None
+        if has_preset and has_seed:
+            raise _spec_error("design", "cannot specify both 'preset' and 'seed'")
+
+        try:
+            if has_preset:
+                preset_str = ctx.render_str(
+                    _require_str(design_map["preset"], "design.preset", allow_empty=False),
+                    "design.preset",
+                )
+                tokens = DesignTokens.from_preset(preset_str)
+            elif has_seed:
+                seed_raw = design_map["seed"]
+                seed_val: Any = (
+                    ctx.render_str(seed_raw, "design.seed")
+                    if isinstance(seed_raw, str)
+                    else seed_raw
+                )
+                harmony = (
+                    ctx.render_str(
+                        _require_str(design_map["harmony"], "design.harmony", allow_empty=False),
+                        "design.harmony",
+                    )
+                    if "harmony" in design_map and design_map["harmony"] is not None
+                    else "complementary"
+                )
+                heading_font = (
+                    ctx.render_str(
+                        _require_str(
+                            design_map["heading_font"], "design.heading_font", allow_empty=False
+                        ),
+                        "design.heading_font",
+                    )
+                    if "heading_font" in design_map and design_map["heading_font"] is not None
+                    else None
+                )
+                body_font = (
+                    ctx.render_str(
+                        _require_str(
+                            design_map["body_font"], "design.body_font", allow_empty=False
+                        ),
+                        "design.body_font",
+                    )
+                    if "body_font" in design_map and design_map["body_font"] is not None
+                    else None
+                )
+                code_font = (
+                    ctx.render_str(
+                        _require_str(
+                            design_map["code_font"], "design.code_font", allow_empty=False
+                        ),
+                        "design.code_font",
+                    )
+                    if "code_font" in design_map and design_map["code_font"] is not None
+                    else None
+                )
+                tokens = DesignTokens.from_seed(
+                    seed_val,
+                    harmony=harmony,
+                    heading_font=heading_font,
+                    body_font=body_font,
+                    code_font=code_font,
+                )
+            else:
+                tokens = DesignTokens()
+
+            token_sections = {
+                k: design_map[k]
+                for k in ("palette", "typography", "spacings")
+                if k in design_map and design_map[k] is not None
+            }
+            if token_sections:
+                tokens = tokens.merge(DesignTokens.from_dict(token_sections))
+
+            if "overrides" in design_map and design_map["overrides"] is not None:
+                overrides_map = _require_mapping(design_map["overrides"], "design.overrides")
+                tokens = tokens.with_overrides(overrides_map)
+        except (ValueError, TypeError) as exc:
+            raise _spec_error("design", str(exc)) from exc
+    else:
+        raise _spec_error(
+            "design",
+            f"expected preset string, DesignTokens, or mapping; got {_describe(raw)}",
+        )
+
+    apply_tokens(doc, tokens, update_theme=update_theme)
 
 
 def _apply_styles(doc: DocumentObject, raw: Any, ctx: _Context) -> None:

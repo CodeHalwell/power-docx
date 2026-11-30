@@ -68,6 +68,18 @@ Unreleased
   optional post-build ``pagination_defaults`` / ``tidy`` / ``lint`` gates;
   ``SpecError.path`` with did-you-mean hints and ``safe=True`` path
   confinement and YAML alias rejection.
+- Add Phase 6 design layer (``power_docx.design`` and ``power_docx.theme``):
+  ``DesignTokens`` and ``TypographyToken`` from dict/JSON/YAML/presets/existing
+  documents or deterministic HSL seed harmonies (``complementary``,
+  ``analogous``, ``triadic``, ``monochromatic``), color-blindness
+  (``validate_color_blindness``) and WCAG contrast (``validate_contrast``)
+  validation, ``apply_tokens()`` / ``DesignTokens.apply_to()`` mapping tokens
+  onto ``Normal`` / ``Body`` / ``Title`` / ``Subtitle`` / ``Heading 1–3`` /
+  ``Caption`` / ``Quote`` / ``Code`` / ``Code Char`` styles and
+  ``word/theme/theme1.xml``, ``Document.theme`` / ``get_or_add_theme()``
+  reader/writer for ``theme1.xml`` colors and major/minor fonts, lint-clean
+  document recipes (``report``, ``memo``, ``letter``, ``article``), and
+  top-level ``"design"`` integration in ``power_docx.compose.from_spec()``.
 
 
 1.2.0 (2025-06-16)

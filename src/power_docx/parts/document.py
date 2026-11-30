@@ -12,6 +12,7 @@ from power_docx.parts.numbering import NumberingPart
 from power_docx.parts.settings import SettingsPart
 from power_docx.parts.story import StoryPart
 from power_docx.parts.styles import StylesPart
+from power_docx.parts.theme import ThemePart
 from power_docx.shape import InlineShapes
 from power_docx.shared import lazyproperty
 
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
     from power_docx.opc.coreprops import CoreProperties
     from power_docx.settings import Settings
     from power_docx.styles.style import BaseStyle
+    from power_docx.theme import Theme
 
 
 class DocumentPart(StoryPart):
@@ -124,6 +126,35 @@ class DocumentPart(StoryPart):
         """A |Styles| object providing access to the styles in the styles part of this
         document."""
         return self._styles_part.styles
+
+    @property
+    def theme(self) -> Theme | None:
+        """The |Theme| proxy for ``word/theme/theme1.xml``, or |None| if absent.
+
+        Read-only lookup: never creates a theme part on access. Use
+        :meth:`get_or_add_theme` to attach a default theme when missing.
+        """
+        part = self.theme_part
+        return part.theme if part is not None else None
+
+    @property
+    def theme_part(self) -> ThemePart | None:
+        """The related |ThemePart| if present in this document package, else |None|."""
+        try:
+            return cast(ThemePart, self.part_related_by(RT.THEME))
+        except KeyError:
+            return None
+
+    def get_or_add_theme(self) -> Theme:
+        """Return this document's |Theme|, attaching a default ``theme1.xml`` if absent."""
+        existing = self.theme_part
+        if existing is not None:
+            return existing.theme
+        package = self.package
+        assert package is not None
+        theme_part = ThemePart.default(package)
+        self.relate_to(theme_part, RT.THEME)
+        return theme_part.theme
 
     @property
     def _comments_part(self) -> CommentsPart:
