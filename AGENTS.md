@@ -75,7 +75,7 @@ src/power_docx/        # the library (importable package)
   skill/               # bundled coding-agent skill (SKILL.md + references/ + CLI)
   templates/           # default.docx used by Document()
 
-examples/              # starter_pack/, from_spec_report/, and Phase 2-8 stress_test/
+examples/              # real_world/ (10-doc bank), starter_pack/, from_spec_report/, stress_test/
 tests/                 # pytest unit & integration tests (tests/integration/ release gate)
 features/              # Gherkin acceptance tests (run via behave)
 docs/                  # Sphinx documentation (user/, dev/, api/) deployed to GitHub Pages

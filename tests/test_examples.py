@@ -75,6 +75,33 @@ class DescribeStressTestSuite:
         )
 
 
+class DescribeRealWorldShowcaseBank:
+    def it_builds_and_validates_all_ten_real_world_showcase_documents(self, tmp_path: Path) -> None:
+        builder_path = REPO_ROOT / "examples" / "real_world" / "build_all.py"
+        spec = importlib.util.spec_from_file_location("real_world_build_all", builder_path)
+        assert spec is not None
+        assert spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
+
+        records = mod.build_all(out_dir=tmp_path, emit_review=False)
+        assert len(records) == 10
+        for rec in records:
+            assert rec.valid, f"{rec.name} failed validation"
+            assert rec.schema_violations == 0, f"{rec.name} had XSD violations"
+            assert rec.roundtrip_diffs == 0, f"{rec.name} had round-trip diffs"
+            assert rec.output_path is not None
+            assert rec.output_path.is_file()
+            assert rec.output_path.stat().st_size > 0
+
+        # Confirm the bank collectively exercises multi-section, tables, images, and comments
+        assert sum(r.sections for r in records) >= 14
+        assert sum(r.tables for r in records) >= 18
+        assert sum(r.images for r in records) >= 6
+        assert sum(r.comments for r in records) >= 4
+
+
 class DescribeDocsAndSkillSync:
     def it_includes_every_phase_user_guide_in_docs_index(self) -> None:
         index_rst = (REPO_ROOT / "docs" / "index.rst").read_text(encoding="utf-8")
