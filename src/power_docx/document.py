@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from power_docx.table import Table
     from power_docx.text.measurement import PageEstimate
     from power_docx.text.paragraph import Paragraph
+    from power_docx.theme import Theme
 
 logger = logging.getLogger(__name__)
 
@@ -527,6 +528,20 @@ class Document(ElementProxy):
         list.
         """
         return self._body.tables
+
+    @property
+    def theme(self) -> Theme | None:
+        """The |Theme| proxy for ``word/theme/theme1.xml``, or |None| if absent.
+
+        Always present on new documents created via ``Document()`` and standard
+        Word files. Never mutates XML when absent; call :meth:`get_or_add_theme`
+        to create a default theme part on a minimal document without one.
+        """
+        return self._part.theme
+
+    def get_or_add_theme(self) -> Theme:
+        """Return this document's |Theme|, creating a default ``theme1.xml`` if absent."""
+        return self._part.get_or_add_theme()
 
     def tidy(self, *, tol: int | Length | None = None) -> list[str]:
         """Apply safe automatic fixes (clamp wide tables/images, set keep-with-next).

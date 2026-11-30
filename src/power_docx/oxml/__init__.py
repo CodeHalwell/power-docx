@@ -61,6 +61,10 @@ register_element_cls("wp:docPr", CT_NonVisualDrawingProps)
 register_element_cls("wp:extent", CT_PositiveSize2D)
 register_element_cls("wp:inline", CT_Inline)
 
+from .theme import CT_OfficeStyleSheet
+
+register_element_cls("a:theme", CT_OfficeStyleSheet)
+
 # ---------------------------------------------------------------------------
 # hyperlink-related elements
 

@@ -164,12 +164,12 @@ the power-pptx `compose.from_spec` pattern.
 The docx analog of power-pptx's `DesignTokens`/recipes: tokens map to *named
 styles and theme colors*, not shapes.
 
-- [ ] `DesignTokens` from dict/YAML/seed color (harmony generation,
+- [x] `DesignTokens` from dict/YAML/seed color (harmony generation,
   color-blindness validation — ports directly from power-pptx). `[med/high]`
-- [ ] Token → style mapping that creates/updates `Heading 1–3`, `Body`,
+- [x] Token → style mapping that creates/updates `Heading 1–3`, `Body`,
   `Caption`, `Quote`, `Code` styles; theme reader for `theme1.xml`
   (colors + fonts). `[med/high]`
-- [ ] Document recipes: `report`, `memo`, `letter`, `article` skeletons that
+- [x] Document recipes: `report`, `memo`, `letter`, `article` skeletons that
   agents fill in. `[med/med]`
 
 ## Phase 7 — Render and review (target: 2.7.0)

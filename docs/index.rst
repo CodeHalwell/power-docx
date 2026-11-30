@@ -81,6 +81,7 @@ User Guide
    user/measurement
    user/lint
    user/compose
+   user/design
    user/hdrftr
    user/api-concepts
    user/styles-understanding

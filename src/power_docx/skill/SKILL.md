@@ -124,7 +124,13 @@ audit_report = doc.audit()                           # whole-document markdown/J
 
 # --- or build declaratively from a JSON/YAML spec ---
 from power_docx.compose import from_spec
-spec_doc = from_spec({"blocks": [{"type": "heading", "level": 1, "text": "Brief"}]})
+spec_doc = from_spec({"design": "corporate_navy", "blocks": [{"type": "heading", "level": 1, "text": "Brief"}]})
+
+# --- or start from design tokens, themes, and document recipes ---
+from power_docx.design import DesignTokens, report as report_recipe
+tokens = DesignTokens.from_seed("#1E40AF", harmony="analogous")
+tokens.apply_to(doc)                                 # styles + word/theme/theme1.xml
+skeleton = report_recipe(title="Q4 Review", tokens=tokens)
 ```
 
 ## House rules
@@ -199,6 +205,10 @@ Read the focused reference file for the subsystem you are working on:
 - **`references/compose.md`** — declarative authoring with `from_spec()`,
   `from_json()`, `from_yaml()`, `SpecError.path` + did-you-mean hints, and
   `safe=True` path confinement.
+- **`references/design.md`** — `DesignTokens` (dict/JSON/YAML/presets/seed
+  harmony, color-blindness & WCAG contrast checks), token-to-style mapping
+  (`Heading 1–3`, `Body`, `Caption`, `Quote`, `Code`), `doc.theme`
+  (`theme1.xml`), and document recipes (`report`, `memo`, `letter`, `article`).
 - **`references/images.md`** — column-safe `add_picture(..., fit_to_width=True)`,
   `max_width`/`max_height`, `InlineShape.fit_to()`, run-level images, supported
   formats.

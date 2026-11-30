@@ -67,6 +67,7 @@ from power_docx.parts.image import ImagePart
 from power_docx.parts.numbering import NumberingPart
 from power_docx.parts.settings import SettingsPart
 from power_docx.parts.styles import StylesPart
+from power_docx.parts.theme import ThemePart
 
 
 def part_class_selector(content_type: str, reltype: str) -> Type[Part] | None:
@@ -77,6 +78,7 @@ def part_class_selector(content_type: str, reltype: str) -> Type[Part] | None:
 
 PartFactory.part_class_selector = part_class_selector
 PartFactory.part_type_for[CT.OPC_CORE_PROPERTIES] = CorePropertiesPart
+PartFactory.part_type_for[CT.OFC_THEME] = ThemePart
 PartFactory.part_type_for[CT.WML_COMMENTS] = CommentsPart
 PartFactory.part_type_for[CT.WML_DOCUMENT_MAIN] = DocumentPart
 PartFactory.part_type_for[CT.WML_FOOTER] = FooterPart
@@ -96,5 +98,6 @@ del (
     PartFactory,
     SettingsPart,
     StylesPart,
+    ThemePart,
     part_class_selector,
 )
