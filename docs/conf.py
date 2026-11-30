@@ -12,21 +12,19 @@
 # All configuration values have a default; values that are commented out
 # serve to show the default.
 
+import importlib.util
 import os
 import sys
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
 # documentation root, use os.path.abspath to make it absolute, like shown here.
-sys.path.insert(0, os.path.abspath(".."))
+sys.path.insert(0, os.path.abspath("../src"))
 
-from power_docx import __version__  # noqa
+from power_docx import __version__  # noqa: E402
 
 
 # -- General configuration ---------------------------------------------------
-
-# If your documentation needs a minimal Sphinx version, state it here.
-# needs_sphinx = '1.0'
 
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
@@ -42,17 +40,14 @@ extensions = [
 templates_path = ["_templates"]
 
 # The suffix of source filenames.
-source_suffix = ".rst"
-
-# The encoding of source files.
-# source_encoding = 'utf-8-sig'
+source_suffix = {".rst": "restructuredtext"}
 
 # The master toctree document.
 master_doc = "index"
 
 # General information about the project.
 project = "power-docx"
-copyright = "2013, Steve Canny"
+copyright = "2013, Steve Canny; power-docx contributors"
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
@@ -231,17 +226,24 @@ pygments_style = "sphinx"
 
 # -- Options for HTML output ------------------------------------------------
 
-# The theme to use for HTML and HTML Help pages.  See the documentation for
-# a list of builtin themes.
-html_theme = "armstrong"
+# Prefer the modern `furo` theme when installed (used for GitHub Pages builds),
+# falling back cleanly to Sphinx's built-in `alabaster` theme otherwise.
+_HAS_FURO = importlib.util.find_spec("furo") is not None
+html_theme = "furo" if _HAS_FURO else "alabaster"
 
-# Theme options are theme-specific and customize the look and feel of a theme
-# further.  For a list of options available for each theme, see the
-# documentation.
-# html_theme_options = {}
-
-# Add any paths that contain custom themes here, relative to this directory.
-html_theme_path = ["_themes"]
+html_theme_options = (
+    {
+        "source_repository": "https://github.com/CodeHalwell/power-docx/",
+        "source_branch": "master",
+        "source_directory": "docs/",
+    }
+    if _HAS_FURO
+    else {
+        "description": "Create, read, and update Microsoft Word (.docx) files from Python.",
+        "github_user": "CodeHalwell",
+        "github_repo": "power-docx",
+    }
+)
 
 # The name for this set of Sphinx documents.  If None, it defaults to
 # "<project> v<release> documentation".
@@ -274,7 +276,10 @@ html_static_path = ["_static"]
 
 # Custom sidebar templates, maps document names to template names.
 # html_sidebars = {}
-html_sidebars = {"**": ["localtoc.html", "relations.html", "sidebarlinks.html", "searchbox.html"]}
+if not _HAS_FURO:
+    html_sidebars = {
+        "**": ["localtoc.html", "relations.html", "sidebarlinks.html", "searchbox.html"]
+    }
 
 # Additional templates that should be rendered to pages, maps page names to
 # template names.
@@ -390,4 +395,4 @@ texinfo_documents = [
 
 
 # Example configuration for intersphinx: refer to the Python standard library.
-intersphinx_mapping = {"http://docs.python.org/3/": None}
+intersphinx_mapping = {"python": ("https://docs.python.org/3/", None)}

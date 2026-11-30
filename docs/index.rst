@@ -91,6 +91,7 @@ User Guide
    user/comments
    user/shapes
    user/agents
+   user/examples
 
 
 API Documentation

@@ -15,8 +15,8 @@ doc.add_paragraph("Generated with power-docx.")
 
 report = doc.validate()               # equivalent to validate_document(doc)
 assert report.is_valid
-assert report.schema_violations == ()
-assert report.roundtrip_changed_parts == ()
+assert report.schema_violations == []
+assert report.roundtrip_changed_parts == []
 
 # Machine-readable dict for CI or agent tool outputs:
 summary = report.to_dict()
@@ -27,12 +27,13 @@ accepts a `Document`, file path (`str`/`Path`), binary stream, or raw `.docx`
 `bytes`, and returns a `ValidationReport`:
 
 - `report.is_valid` — `True` only when there are zero schema/package violations,
-  zero round-trip diffs, and zero lint errors.
-- `report.schema_violations` — tuple of `(part_name, message)` pairs from
+  zero round-trip diffs, and zero lint/audit errors.
+- `report.schema_violations` — list of `(part_name, message)` pairs from
   offline XSD validation + package integrity checks.
-- `report.roundtrip_changed_parts` — tuple of package member paths that changed
+- `report.roundtrip_changed_parts` — list of package member paths that changed
   semantically across save → reopen → save.
-- `report.lint_errors` / `report.lint_warnings` — counts from `Document.lint()`.
+- `report.errors` / `report.audit` — package errors and serialized `audit()` /
+  `Document.lint()` summary dict.
 - `report.missing_fonts` — uninstalled fonts detected by `audit()`.
 
 ## What schema + package validation catches

@@ -1,0 +1,136 @@
+properties:
+  title: "{{company}} — {{quarter}} Performance Report"
+  author: "{{prepared_by}}"
+  subject: "Quarterly Operations & Financial Brief"
+  keywords: "power-docx, quarterly report, declarative spec"
+
+design:
+  preset: corporate_navy
+  overrides:
+    palette.accent: "#0F766E"
+
+pagination_defaults: true
+lint: raise
+
+sections:
+  - page_setup:
+      page_size: letter
+      margins: 1in
+    different_first_page_header_footer: true
+    header:
+      text: "{{company}} | {{quarter}} Performance Report"
+      alignment: right
+    footer:
+      text: "Prepared by {{prepared_by}} — Confidential"
+    blocks:
+      - type: heading
+        level: 0
+        text: "{{company}} — {{quarter}} Report"
+      - type: paragraph
+        style: Subtitle
+        text: "Declarative Word Report Generated via power_docx.compose.from_yaml"
+
+      - type: heading
+        level: 1
+        text: "1. Executive Summary"
+      - type: paragraph
+        style: Body
+        runs:
+          - "During {{quarter}}, {{company}} reached "
+          - text: "{{revenue}}"
+            bold: true
+            color: "#1B365D"
+            comment:
+              text: "Reconciled against audited quarterly ledger."
+              author: "Finance QA"
+              initials: "FQ"
+          - " in quarterly revenue ("
+          - text: "{{growth}}"
+            bold: true
+            color: "#0F766E"
+          - " YoY) while sustaining "
+          - text: "{{uptime}}"
+            bold: true
+          - " platform availability."
+      - type: paragraph
+        style: Quote
+        text: "Declarative specs keep document structure, branding, and QA gates version-controlled alongside code."
+
+      - type: heading
+        level: 1
+        text: "2. Key Performance Indicators"
+      - type: table
+        style: Table Grid
+        headers:
+          - Metric
+          - "{{quarter}} Actual"
+          - Target
+          - Status
+        rows:
+          - ["Quarterly Revenue", "{{revenue}}", "$46.0M", "Exceeded"]
+          - ["YoY Growth", "{{growth}}", "+20%", "Exceeded"]
+          - ["Service Availability", "{{uptime}}", "99.95%", "Exceeded"]
+          - ["Manual QA Hours / Release", "0.5 h", "2.0 h", "Exceeded"]
+        col_ratios: [2.2, 1.2, 1.1, 1.0]
+        repeat_header: true
+        cant_split: true
+
+      - type: heading
+        level: 1
+        text: "3. Throughput Progression"
+      - type: image
+        path: "quarterly_chart.png"
+        fit_to_width: true
+        max_height: 3.0in
+        caption: "Figure 1: Quarterly volume trend synthesized at build time."
+
+      - type: heading
+        level: 1
+        text: "4. Priorities & Automation"
+      - type: list
+        ordered: false
+        items:
+          - "Expand automated schema and round-trip checks to all partner deliverables."
+          - text: "Standardize recurring executive packets:"
+            items:
+              - "Adopt shared DesignTokens presets for brand consistency."
+              - "Emit visual review bundles via power-docx review."
+          - "Maintain zero-warning CI across Python 3.10–3.15."
+      - type: paragraph
+        style: Code
+        text: "power-docx review quarterly_report.docx --out-dir ./review-bundle"
+
+  - start_type: new_page
+    page_setup:
+      page_size: a4
+      orientation: landscape
+      margins: 0.85in
+    link_headers_and_footers: false
+    header:
+      text: "{{company}} — Appendix (Landscape)"
+      alignment: right
+    footer:
+      text: "Appendix A: Regional Breakdown"
+    blocks:
+      - type: heading
+        level: 1
+        text: "Appendix A: Regional Breakdown"
+      - type: paragraph
+        style: Body
+        text: "Landscape section automatically widens tables to the full A4 landscape text column."
+      - type: table
+        style: Table Grid
+        headers:
+          - Region
+          - Active Clusters
+          - Peak RPS
+          - p99 Latency
+          - Availability
+          - Notes
+        rows:
+          - ["North America", "6", "80,100", "39 ms", "99.99%", "Steady headroom"]
+          - ["Europe", "4", "34,200", "43 ms", "99.97%", "EU-Central expansion"]
+          - ["Asia-Pacific", "3", "22,800", "45 ms", "99.98%", "New Tokyo edge"]
+        col_ratios: [1.4, 1.1, 1.1, 1.1, 1.1, 1.8]
+        repeat_header: true
+        cant_split: true
