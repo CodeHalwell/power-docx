@@ -102,6 +102,15 @@ Unreleased
   wire schema validation into ``power_docx.review.review_document()``; add the
   release-blocking ``tests/integration/test_roundtrip_and_schema.py`` suite;
   and enforce ``pyright -p pyright-ci.json`` in GitHub Actions CI.
+- Add Phase 9 examples, docs modernization, and GitHub Pages hosting:
+  add ``examples/starter_pack/`` (3 curated ``DesignTokens`` sets plus
+  ``memo``/``report``/``letter`` builders and preview validator),
+  ``examples/from_spec_report/`` (declarative YAML quarterly report generator),
+  and ``examples/stress_test/`` (8-script Phase 2–8 torture suite with
+  5-gate ``_harness.py``), all regression-tested in ``tests/test_examples.py``;
+  add ``docs/user/examples.rst``, modernize Sphinx configuration (``sphinx>=7.4``
+  + ``furo`` theme) for Python 3.10–3.15, refresh ``README.md``, and deploy
+  Sphinx HTML docs to GitHub Pages via ``.github/workflows/pages.yml``.
 
 
 1.2.0 (2025-06-16)

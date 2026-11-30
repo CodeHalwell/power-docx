@@ -1,10 +1,13 @@
 {
   "include": [
     "src/power_docx",
+    "examples/from_spec_report",
+    "examples/starter_pack",
     "tests/compose",
     "tests/design",
     "tests/integration",
     "tests/test_audit.py",
+    "tests/test_examples.py",
     "tests/test_layout.py",
     "tests/test_lint.py",
     "tests/test_lint_cli.py",

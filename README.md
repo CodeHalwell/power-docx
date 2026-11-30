@@ -7,43 +7,92 @@
 It is a pure-Python library for creating, reading, and updating Microsoft Word
 2007+ (`.docx`) files without needing Microsoft Word installed.
 
-- Distributed on PyPI as **`power-docx`** but imported as **`import power_docx`**
-  (the 2.0 release renamed the top-level package from `docx` to `power_docx` so
-  it can be installed side-by-side with upstream `python-docx`). When migrating
-  code, replace `docx` with `power_docx` in imports.
-- Current version is defined in `src/power_docx/__init__.py` (`__version__`).
-- Python 3.10+ supported. Runtime deps: `lxml`, `typing_extensions`.
-- See [ROADMAP.md](ROADMAP.md) for where the fork is headed: page-aware
-  authoring, a bundled agent skill, declarative specs, lint/audit, and a
-  render-and-review loop — the power-pptx learnings applied to Word documents.
+- Distributed on PyPI as **`power-docx`** and imported as **`import power_docx`**
+  (installs side-by-side with upstream `python-docx`; when migrating code,
+  replace `docx` with `power_docx` in imports).
+- Supports **Python 3.10–3.15**. Runtime dependencies: `lxml`, `Pillow`,
+  `typing_extensions` (optional `PyYAML` extra `power-docx[yaml]` for YAML specs
+  and tokens).
+- Built for **page-aware authoring** — the [`power-pptx`](https://github.com/CodeHalwell/power-pptx)
+  agentic workflow applied to Word flow layout (see [ROADMAP.md](ROADMAP.md)).
+
+## What's included
+
+- **Page-aware geometry (`power_docx.layout`)** — `PageSize` presets,
+  `ContentBox`, `doc.content_width`, column-safe `add_picture(..., fit_to_width=True)`,
+  column-fitted tables (`col_ratios`, `col_widths`, `fit_to_width`), and
+  orientation/header-footer section helpers.
+- **Lint, tidy, and audit (`power_docx.lint`, `power_docx.audit`)** —
+  `doc.lint()` (human summary, JSON, SARIF 2.1.0), `doc.tidy()` safe auto-fixes,
+  `doc.audit()`, `doc.lint_on_save`, and the `power-docx lint` CLI.
+- **Font metrics & pagination (`power_docx.text.fonts`, `power_docx.text.measurement`)** —
+  font registry (`register_font_dir`, `POWER_DOCX_FONT_DIRS`), `measure_text()`,
+  `TextFitter`, read-only `estimate_lines()` / `estimate_pages()`, and
+  pagination defaults (`keep_with_next`, `widow_control`, `cant_split`, `is_header`).
+- **Declarative authoring (`power_docx.compose`)** — `from_spec()`,
+  `from_json()`, and `from_yaml()` with `SpecError.path` + did-you-mean hints,
+  `{{var}}` interpolation, and `safe=True` path confinement.
+- **Design layer & themes (`power_docx.design`, `power_docx.theme`)** —
+  `DesignTokens` (presets, dict/JSON/YAML, seed color harmonies, WCAG contrast
+  and color-blindness checks), token-to-style mapping, `word/theme/theme1.xml`
+  reader/writer, and lint-clean `report`, `memo`, `letter`, and `article` recipes.
+- **Headless rendering & review bundles (`power_docx.render`, `power_docx.review`)** —
+  optional LibreOffice + Poppler/`pypdfium2` page rendering, Pillow contact
+  sheets, and `power-docx review` visual/static audit bundles.
+- **Offline OOXML XSD validation (`power_docx.validation`)** — bundled
+  ISO/IEC 29500 WML/DML/OPC schemas, Word repair-trigger package checks, and
+  save → reopen → save round-trip fidelity via `doc.validate()`.
+- **Bundled coding-agent skill (`power_docx.skill`)** — `SKILL.md` + 14 topic
+  guides shipped inside the wheel (`power-docx-skill install`).
 
 ## Installation
 
-```
+```bash
 pip install power-docx
+# Optional YAML support for compose.from_yaml / DesignTokens.from_yaml:
+pip install "power-docx[yaml]"
 ```
 
-To install the bundled coding-agent skill (Claude Code / Agent Skills) into
+Install the bundled coding-agent skill (Claude Code / Agent Skills) into
 `~/.claude/skills/power-docx`:
 
-```
+```bash
 power-docx-skill install
 # or: python -m power_docx.skill install
 ```
 
-## Example
+## Quick example
 
 ```python
->>> from power_docx import Document
+from power_docx import Document, PageSize
+from power_docx.shared import Inches
 
->>> document = Document()
->>> document.add_paragraph("It was a dark and stormy night.")
-<power_docx.text.paragraph.Paragraph object at 0x10f19e760>
->>> document.save("dark-and-stormy.docx")
+doc = Document()
+doc.sections[0].set_page_size(PageSize.LETTER).set_margins(all=Inches(1.0))
 
->>> document = Document("dark-and-stormy.docx")
->>> document.paragraphs[0].text
-'It was a dark and stormy night.'
+doc.add_heading("Quarterly Summary", level=1, keep_with_next=True)
+doc.add_paragraph("It was a dark and stormy night.")
+
+tbl = doc.add_table(rows=2, cols=2, style="Table Grid", col_ratios=[1, 2])
+tbl.cell(0, 0).text = "Metric"
+tbl.cell(0, 1).text = "Notes"
+tbl.cell(1, 0).text = "Uptime"
+tbl.cell(1, 1).text = "99.98% across all regions"
+
+assert doc.validate().is_valid          # offline XSD + round-trip + lint
+doc.save("quarterly-summary.docx")
 ```
 
-More information is available in the [power-docx documentation](https://codehalwell.github.io/power-docx/).
+## CLI & Examples
+
+```bash
+power-docx lint report.docx --format sarif       # lint in CI (0 clean / 1 issues / 2 error)
+power-docx review report.docx --out-dir ./out    # render pages + contact sheets + audit bundle
+python examples/starter_pack/build_preview.py    # build memo/report/letter starter previews
+python examples/from_spec_report/generate_report.py  # YAML spec -> validated .docx report
+python examples/stress_test/_harness.py          # run the Phase 2–8 stress-test suite
+```
+
+See [`examples/`](examples/) for complete runnable scripts and the
+[power-docx documentation](https://codehalwell.github.io/power-docx/) (hosted on
+GitHub Pages) for full user guides and API reference.

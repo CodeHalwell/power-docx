@@ -199,14 +199,17 @@ Harden against the "opens fine but Word offers to repair it" class of bug.
 
 ## Phase 9 — Examples and docs (continuous; feeds 3.0.0)
 
-- [ ] `examples/`: starter pack (memo/report/letter builders), a
-  `from_spec` report generator, and a stress suite exercising every Phase 2–7
+- [x] `examples/`: starter pack (memo/report/letter builders), a
+  `from_spec` report generator, and a stress suite exercising every Phase 2–8
   surface (mirrors `examples/stress_test/` in power-pptx). `[med/med]`
-- [ ] User docs per phase (`agents.rst`, `layout.rst`, `lint.rst`,
-  `compose.rst`, `design.rst`, `render.rst`); keep the bundled skill and
-  docs in sync. `[med/med]`
-- [ ] Site/docs hosting decision (GitHub Pages like power-pptx, or Read the
-  Docs). `[low/low]`
+- [x] User docs per phase (`agents.rst`, `layout.rst`, `measurement.rst`,
+  `lint.rst`, `compose.rst`, `design.rst`, `render.rst`, `validation.rst`,
+  `examples.rst`); keep the bundled skill and docs in sync (enforced by
+  `tests/test_examples.py` and `tests/test_skill.py`). `[med/med]`
+- [x] Site/docs hosting decision: **GitHub Pages**
+  (`https://codehalwell.github.io/power-docx/`), mirroring `power-pptx`, built
+  with modern Sphinx + `furo` and deployed via `.github/workflows/pages.yml`.
+  `[low/low]`
 
 ---
 

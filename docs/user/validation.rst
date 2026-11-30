@@ -24,8 +24,8 @@ Use :func:`~power_docx.validate_document` or :meth:`Document.validate` on a
 
     report = doc.validate()
     assert report.is_valid
-    assert report.schema_violations == ()
-    assert report.roundtrip_changed_parts == ()
+    assert report.schema_violations == []
+    assert report.roundtrip_changed_parts == []
 
     # Machine-readable summary for CI logs / agents:
     payload = report.to_dict()

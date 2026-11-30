@@ -75,9 +75,10 @@ src/power_docx/        # the library (importable package)
   skill/               # bundled coding-agent skill (SKILL.md + references/ + CLI)
   templates/           # default.docx used by Document()
 
+examples/              # starter_pack/, from_spec_report/, and Phase 2-8 stress_test/
 tests/                 # pytest unit & integration tests (tests/integration/ release gate)
 features/              # Gherkin acceptance tests (run via behave)
-docs/                  # Sphinx documentation (user/, dev/, api/)
+docs/                  # Sphinx documentation (user/, dev/, api/) deployed to GitHub Pages
 ref/                   # ISO/IEC 29500 spec PDFs + XSD schemas (reference material)
 typings/               # type stubs (behave), used by pyright strict mode
 pyright-ci.json        # scoped strict pyright config enforced in CI
@@ -97,12 +98,13 @@ Standard Python tooling — no exotic build steps. The repo uses `uv` (see the
 uv sync                 # or: pip install -e . && pip install -r requirements-test.txt
 
 # tests — two layers
-uv run pytest -q tests          # unit + integration round-trip/schema release gate
+uv run pytest -q tests          # unit + integration + examples/stress_test gate
 uv run behave --stop            # Gherkin acceptance tests under features/
 
-# lint + type-check
-uv run ruff check src tests features
-uv run pyright -p pyright-ci.json  # CI-gated strict mode (all clean src/ + Phase 1-8 tests)
+# lint + type-check + docs
+uv run ruff check src tests features examples
+uv run pyright -p pyright-ci.json  # CI-gated strict mode (all clean src/ + Phase 1-9 tests)
+uv run sphinx-build -b html docs docs/.build/html
 ```
 
 - pytest discovers test classes named `Test`/`Describe` and functions prefixed
@@ -114,12 +116,14 @@ uv run pyright -p pyright-ci.json  # CI-gated strict mode (all clean src/ + Phas
 
 A PR must keep all of these green:
 
-1. **test** — `pytest` (including `tests/integration/test_roundtrip_and_schema.py`)
-   and `behave` across Python 3.10–3.15.
-2. **quality** — `ruff check` over `src`, `tests`, and `features`.
+1. **test** — `pytest` (including `tests/integration/test_roundtrip_and_schema.py`
+   and `tests/test_examples.py`) and `behave` across Python 3.10–3.15.
+2. **quality** — `ruff check` over `src`, `tests`, `features`, and `examples`.
 3. **typecheck** — `pyright -p pyright-ci.json` in strict mode (auto-includes
    every new module under `src/power_docx/` while tracking legacy upstream
    exclusions to burn down).
+4. **docs** — `sphinx-build -b html docs docs/.build/html` (published to GitHub
+   Pages on `master` via `.github/workflows/pages.yml`).
 
 ## Conventions
 
