@@ -177,10 +177,10 @@ styles and theme colors*, not shapes.
 Close the verify loop: render generated documents to images so agents (and
 humans) can see the result.
 
-- [ ] `render.py`: docx → PDF → PNG page images via LibreOffice/Poppler
+- [x] `render.py`: docx → PDF → PNG page images via LibreOffice/Poppler
   (optional dependency, clear `RendererUnavailable` error, `POWER_DOCX_SOFFICE`).
   `[med/high]`
-- [ ] `power-docx review file.docx` CLI: page images + contact sheets +
+- [x] `power-docx review file.docx` CLI: page images + contact sheets +
   audit markdown + validation bundle, mirroring `power-pptx review`.
   `[med/med]`
 

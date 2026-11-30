@@ -82,6 +82,7 @@ User Guide
    user/lint
    user/compose
    user/design
+   user/render
    user/hdrftr
    user/api-concepts
    user/styles-understanding

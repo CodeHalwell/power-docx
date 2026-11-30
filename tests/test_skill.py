@@ -27,6 +27,7 @@ class DescribeSkillRoot:
             "lint.md",
             "measurement.md",
             "page-aware-layout.md",
+            "render.md",
             "styles.md",
             "tables.md",
             "text.md",
@@ -46,7 +47,7 @@ class DescribeInstallSkill:
         assert not (dest / "__init__.py").exists()
         assert not (dest / "__main__.py").exists()
         refs = list((dest / "references").glob("*.md"))
-        assert len(refs) == 12
+        assert len(refs) == 13
 
     def it_overwrites_an_existing_install_by_default(self, tmp_path: Path):
         from power_docx.skill import install_skill

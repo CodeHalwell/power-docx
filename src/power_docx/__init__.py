@@ -14,6 +14,8 @@ from power_docx.exceptions import (
     FontMetricsWarning,
     FontNotFoundError,
     LintError,
+    RendererError,
+    RendererUnavailable,
     SpecError,
 )
 from power_docx.layout import ContentBox, PageSize
@@ -44,6 +46,8 @@ __all__ = [
     "LintError",
     "PageEstimate",
     "PageSize",
+    "RendererError",
+    "RendererUnavailable",
     "SpecError",
     "TextMeasurement",
     "audit",

@@ -17,6 +17,9 @@ from power_docx.shared import ElementProxy, Emu, Inches, Length
 from power_docx.text.run import Run
 
 if TYPE_CHECKING:
+    import os
+    from pathlib import Path
+
     import power_docx.types as t
     from power_docx.audit import AuditReport
     from power_docx.comments import Comment, Comments
@@ -25,6 +28,7 @@ if TYPE_CHECKING:
     from power_docx.lint import DocumentLintReport
     from power_docx.oxml.document import CT_Body, CT_Document
     from power_docx.parts.document import DocumentPart
+    from power_docx.review import FontPolicy, ReviewReport
     from power_docx.settings import Settings
     from power_docx.shape import InlineShape
     from power_docx.styles.style import ParagraphStyle, _TableStyle
@@ -486,6 +490,98 @@ class Document(ElementProxy):
     def part(self) -> DocumentPart:
         """The |DocumentPart| object of this document."""
         return self._part
+
+    def render_pdf(
+        self,
+        out_path: str | os.PathLike[str] | None = None,
+        *,
+        soffice_bin: str | os.PathLike[str] | None = None,
+        timeout: float = 120,
+        font_dirs: Sequence[str | os.PathLike[str]] | None = None,
+    ) -> Path:
+        """Render this document to a PDF file via headless LibreOffice.
+
+        Delegates to :func:`power_docx.render.render_to_pdf`. Raises
+        :class:`~power_docx.exceptions.RendererUnavailable` if LibreOffice is
+        not installed (set ``POWER_DOCX_SOFFICE`` to point at a binary).
+        """
+        from power_docx.render import render_to_pdf
+
+        return render_to_pdf(
+            self,
+            out_path=out_path,
+            soffice_bin=soffice_bin,
+            timeout=timeout,
+            font_dirs=font_dirs,
+        )
+
+    def render_pages(
+        self,
+        *,
+        out_dir: str | os.PathLike[str] | None = None,
+        pages: Sequence[int] | None = None,
+        dpi: int = 150,
+        scale: float | None = None,
+        name_template: str | None = None,
+        soffice_bin: str | os.PathLike[str] | None = None,
+        pdftoppm_bin: str | os.PathLike[str] | None = None,
+        timeout: float = 120,
+        return_bytes: bool = False,
+        font_dirs: Sequence[str | os.PathLike[str]] | None = None,
+    ) -> list[Path] | list[bytes]:
+        """Render this document to per-page PNG images via LibreOffice → PDF → Poppler/PDFium.
+
+        Delegates to :func:`power_docx.render.render_pages`.
+        """
+        from power_docx.render import render_pages as _render_pages
+
+        return _render_pages(
+            self,
+            out_dir=out_dir,
+            pages=pages,
+            dpi=dpi,
+            scale=scale,
+            name_template=name_template,
+            soffice_bin=soffice_bin,
+            pdftoppm_bin=pdftoppm_bin,
+            timeout=timeout,
+            return_bytes=return_bytes,  # type: ignore[call-overload]
+            font_dirs=font_dirs,
+        )
+
+    def review(
+        self,
+        out_dir: str | os.PathLike[str],
+        *,
+        dpi: int = 150,
+        render: bool = True,
+        pages: Sequence[int] | None = None,
+        soffice_bin: str | os.PathLike[str] | None = None,
+        pdftoppm_bin: str | os.PathLike[str] | None = None,
+        timeout: float = 120,
+        font_dirs: Sequence[str | os.PathLike[str]] | None = None,
+        font_policy: FontPolicy = "warn",
+        fail_on_warnings: bool = False,
+    ) -> ReviewReport:
+        """Emit a complete visual & structural review bundle into *out_dir*.
+
+        Delegates to :func:`power_docx.review.review_document`.
+        """
+        from power_docx.review import review_document
+
+        return review_document(
+            self,
+            out_dir=out_dir,
+            dpi=dpi,
+            render=render,
+            pages=pages,
+            soffice_bin=soffice_bin,
+            pdftoppm_bin=pdftoppm_bin,
+            timeout=timeout,
+            font_dirs=font_dirs,
+            font_policy=font_policy,
+            fail_on_warnings=fail_on_warnings,
+        )
 
     def save(self, path_or_stream: str | IO[bytes]):
         """Save this document to `path_or_stream`.

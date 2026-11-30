@@ -54,3 +54,16 @@ class SpecError(PythonDocxError, ValueError):
         super().__init__(message)
         self.path = path
 
+
+class RendererError(PythonDocxError, RuntimeError):
+    """Raised when headless rendering (LibreOffice / Poppler / PDFium) fails or times out."""
+
+
+class RendererUnavailable(RendererError):
+    """Raised when required external rendering tools (LibreOffice or Poppler/pypdfium2) are missing.
+
+    Set ``POWER_DOCX_SOFFICE`` to point directly at a ``soffice`` executable, or
+    install LibreOffice and ``poppler-utils`` (``pdftoppm``) / ``pypdfium2``.
+    """
+
+

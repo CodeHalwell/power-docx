@@ -86,6 +86,7 @@ What the skill contains
   - ``lint.md``
   - ``measurement.md``
   - ``page-aware-layout.md``
+  - ``render.md``
 
 Repository mirror
 -----------------
