@@ -34,10 +34,14 @@ license = { text = "MIT" }
 readme = "README.md"
 requires-python = ">=3.10"
 
+[project.optional-dependencies]
+yaml = ["PyYAML>=6.0"]
+
 [dependency-groups]
 dev = [
     "Jinja2==2.11.3",
     "MarkupSafe==0.23",
+    "PyYAML>=6.0",
     "Sphinx==1.8.6",
     "alabaster<0.7.14",
     "behave>=1.2.6",

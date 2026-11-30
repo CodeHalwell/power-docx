@@ -151,11 +151,11 @@ and `TextFitter`, adapted from boxes to flow.
 Let an LLM or user write a JSON/YAML spec; the library builds the document —
 the power-pptx `compose.from_spec` pattern.
 
-- [ ] `power_docx.compose.from_spec(spec, safe=True, base_dir=...)`:
+- [x] `power_docx.compose.from_spec(spec, safe=True, base_dir=...)`:
   core properties, sections/page setup, headings/paragraphs/runs with inline
   marks, lists, tables with widths, images, page breaks, headers/footers,
   comments. `[high/high]`
-- [ ] `SpecError.path` pinpointing the exact wrong field, did-you-mean hints
+- [x] `SpecError.path` pinpointing the exact wrong field, did-you-mean hints
   for unknown keys; `safe=True` confines file paths to `base_dir` for
   untrusted specs; `from_yaml(...)`. `[med/high]`
 

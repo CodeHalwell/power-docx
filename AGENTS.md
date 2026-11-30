@@ -50,6 +50,7 @@ src/power_docx/        # the library (importable package)
   lint.py              # Document linter (Document.lint/tidy) and SARIF/JSON output
   lint_cli.py          # `power-docx lint` CLI implementation
   audit.py             # Whole-document read-only audit() health check
+  compose/             # Declarative authoring (from_spec, from_json, from_yaml)
   blkcntnr.py          # BlockItemContainer (paragraphs + tables in a story)
   section.py           # Section/Sections: page size, margins, headers/footers
   table.py             # Table, rows, columns, cells, merge, row pagination

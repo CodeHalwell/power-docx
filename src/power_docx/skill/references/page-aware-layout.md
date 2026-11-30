@@ -151,8 +151,8 @@ def verify_round_trip(doc) -> Document:
 
 ## Roadmap note
 
-Upcoming phases build directly on the Phase 2–4 layout, linting, and
-measurement core (see `ROADMAP.md`):
+Upcoming phases build directly on the Phase 2–5 layout, linting, measurement,
+and declarative `compose` core (see `references/compose.md` and `ROADMAP.md`):
 
-- **Phase 5–7 (`2.5.0`–`2.7.0`)**: declarative `compose.from_spec`,
-  `DesignTokens`, and `render.py` / `power-docx review`.
+- **Phase 6–7 (`2.6.0`–`2.7.0`)**: `DesignTokens` / document recipes and
+  `render.py` / `power-docx review`.

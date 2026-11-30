@@ -19,6 +19,7 @@ class DescribeSkillRoot:
         refs = sorted(p.name for p in (root / "references").glob("*.md"))
         assert refs == [
             "comments.md",
+            "compose.md",
             "documents-and-sections.md",
             "headers-and-footers.md",
             "images.md",
@@ -44,7 +45,7 @@ class DescribeInstallSkill:
         assert not (dest / "__init__.py").exists()
         assert not (dest / "__main__.py").exists()
         refs = list((dest / "references").glob("*.md"))
-        assert len(refs) == 10
+        assert len(refs) == 11
 
     def it_overwrites_an_existing_install_by_default(self, tmp_path: Path):
         from power_docx.skill import install_skill

@@ -57,6 +57,17 @@ Unreleased
   ``Document.apply_pagination_defaults()``, ``_Row.cant_split``,
   ``_Row.is_header``); and measurement-backed ``estimated_page`` enrichment on
   ``OrphanHeading`` and ``WidowLine`` lint issues.
+- Add Phase 5 declarative authoring (``power_docx.compose``):
+  ``from_spec(spec, safe=True, base_dir=...)``, ``from_json(...)``, and
+  ``from_yaml(...)`` (optional ``power-docx[yaml]`` / ``PyYAML`` extra)
+  supporting templates, core properties, custom/modified styles, single- and
+  multi-section page setup, headers/footers (primary, first-page, even-page),
+  headings, paragraphs and inline run marks, nested bullet/numbered lists,
+  column-fitted tables with spans and repeating headers, column-safe images
+  with captions, page breaks, comments, ``{{var}}`` interpolation, and
+  optional post-build ``pagination_defaults`` / ``tidy`` / ``lint`` gates;
+  ``SpecError.path`` with did-you-mean hints and ``safe=True`` path
+  confinement and YAML alias rejection.
 
 
 1.2.0 (2025-06-16)

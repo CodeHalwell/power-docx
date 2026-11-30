@@ -10,7 +10,12 @@ from typing import TYPE_CHECKING, Type
 
 from power_docx.api import Document
 from power_docx.audit import audit
-from power_docx.exceptions import FontMetricsWarning, FontNotFoundError, LintError
+from power_docx.exceptions import (
+    FontMetricsWarning,
+    FontNotFoundError,
+    LintError,
+    SpecError,
+)
 from power_docx.layout import ContentBox, PageSize
 from power_docx.text.fonts import (
     font_is_installed,
@@ -39,6 +44,7 @@ __all__ = [
     "LintError",
     "PageEstimate",
     "PageSize",
+    "SpecError",
     "TextMeasurement",
     "audit",
     "font_is_installed",
