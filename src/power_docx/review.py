@@ -396,6 +396,7 @@ def review_document(
     font_dirs: Sequence[str | os.PathLike[str]] | None = None,
     font_policy: FontPolicy = "warn",
     fail_on_warnings: bool = False,
+    check_schema: bool = True,
     safe: bool = True,
     base_dir: str | os.PathLike[str] | None = None,
 ) -> ReviewReport:
@@ -451,20 +452,34 @@ def review_document(
     ):
         raise ValueError("Review output cannot overwrite its input document")
 
+    from power_docx.validation import iter_schema_violations, roundtrip_changes
+
     data, input_label = _document_bytes(source, safe=safe, base_dir=base_dir)
     doc = open_document(io.BytesIO(data))
 
-    # 1. Save/reopen round-trip validation
+    # 1. Save/reopen round-trip validation (semantic part fidelity)
     roundtrip_ok = True
     roundtrip_error: str | None = None
+    roundtrip_changed: list[str] = []
     try:
         rt_buf = io.BytesIO()
         doc.save(rt_buf)
-        rt_buf.seek(0)
-        _ = open_document(rt_buf)
+        resaved = rt_buf.getvalue()
+        _ = open_document(io.BytesIO(resaved))
+        roundtrip_changed = roundtrip_changes(data, resaved)
+        if roundtrip_changed:
+            roundtrip_ok = False
+            roundtrip_error = (
+                "Save/reopen changed package parts: " + ", ".join(roundtrip_changed)
+            )
     except Exception as exc:
         roundtrip_ok = False
         roundtrip_error = f"{type(exc).__name__}: {exc}"
+
+    # 1b. OOXML XSD & package-structural validation
+    schema_violations: list[tuple[str, str]] = []
+    if check_schema:
+        schema_violations = list(iter_schema_violations(data))
 
     # 2. Whole-document audit & lint
     audit_report = audit(doc)
@@ -479,6 +494,10 @@ def review_document(
     errors: list[str] = []
     warnings_list: list[str] = []
 
+    if schema_violations:
+        errors.append(
+            f"OOXML schema/package validation found {len(schema_violations)} violation(s)"
+        )
     if not roundtrip_ok:
         errors.append(f"Round-trip save/reopen failed: {roundtrip_error}")
     if lint_report.has_errors:
@@ -524,7 +543,13 @@ def review_document(
         "pages": [],
         "contact_sheets": [],
         "missing_fonts": missing_fonts,
-        "roundtrip": {"ok": roundtrip_ok, "error": roundtrip_error},
+        "schema_checked": check_schema,
+        "schema_violations": [[part, msg] for part, msg in schema_violations],
+        "roundtrip": {
+            "ok": roundtrip_ok,
+            "changed_parts": roundtrip_changed,
+            "error": roundtrip_error,
+        },
         "audit": audit_report.to_dict(),
         "lint": lint_report.to_dict(),
         "errors": errors,

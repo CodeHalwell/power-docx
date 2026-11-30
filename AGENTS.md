@@ -52,6 +52,9 @@ src/power_docx/        # the library (importable package)
   audit.py             # Whole-document read-only audit() health check
   render.py            # Headless docx -> PDF -> PNG rendering & contact sheets
   review.py            # Review bundle builder & `power-docx review` CLI
+  validation.py        # Public OOXML schema + round-trip validation API
+  _schema.py           # Offline ECMA-376 WML/DML/OPC XSD & package integrity engine
+  schemas/             # Bundled ECMA-376 XSDs (byte-identical to ref/xsd/)
   compose/             # Declarative authoring (from_spec, from_json, from_yaml)
   design/              # DesignTokens, token-to-style mapping, document recipes
   theme.py             # Reader/writer for word/theme/theme1.xml (colors + fonts)
@@ -72,16 +75,17 @@ src/power_docx/        # the library (importable package)
   skill/               # bundled coding-agent skill (SKILL.md + references/ + CLI)
   templates/           # default.docx used by Document()
 
-tests/                 # pytest unit tests, mirroring the src module layout
+tests/                 # pytest unit & integration tests (tests/integration/ release gate)
 features/              # Gherkin acceptance tests (run via behave)
 docs/                  # Sphinx documentation (user/, dev/, api/)
 ref/                   # ISO/IEC 29500 spec PDFs + XSD schemas (reference material)
 typings/               # type stubs (behave), used by pyright strict mode
+pyright-ci.json        # scoped strict pyright config enforced in CI
 ```
 
-`ref/` is reference material only — never imported. Packaged XSDs (Phase 8 of
-the roadmap) will live under `src/power_docx/schemas/` and must stay identical
-to `ref/xsd/`.
+`ref/` is reference material only — never imported. Packaged XSDs live under
+`src/power_docx/schemas/` and must stay byte-identical to `ref/xsd/` (enforced
+by `tests/test_validation.py`).
 
 ## Development workflows
 
@@ -93,14 +97,12 @@ Standard Python tooling — no exotic build steps. The repo uses `uv` (see the
 uv sync                 # or: pip install -e . && pip install -r requirements-test.txt
 
 # tests — two layers
-uv run pytest -q tests          # unit tests, organized by source module
+uv run pytest -q tests          # unit + integration round-trip/schema release gate
 uv run behave --stop            # Gherkin acceptance tests under features/
 
 # lint + type-check
 uv run ruff check src tests features
-uv run pyright                 # strict mode, configured in pyproject.toml --
-                               # not yet CI-gated: inherited typing debt, see
-                               # ROADMAP.md Phase 8; do not add new errors
+uv run pyright -p pyright-ci.json  # CI-gated strict mode (all clean src/ + Phase 1-8 tests)
 ```
 
 - pytest discovers test classes named `Test`/`Describe` and functions prefixed
@@ -112,12 +114,12 @@ uv run pyright                 # strict mode, configured in pyproject.toml --
 
 A PR must keep all of these green:
 
-1. **test** — `pytest` and `behave` across Python 3.10–3.15.
+1. **test** — `pytest` (including `tests/integration/test_roundtrip_and_schema.py`)
+   and `behave` across Python 3.10–3.15.
 2. **quality** — `ruff check` over `src`, `tests`, and `features`.
-
-`pyright` strict is configured (`[tool.pyright]` in `pyproject.toml`) but not
-yet CI-gated: the inherited code carries typing debt (ROADMAP Phase 8 brings
-it green via a scoped entry-point config first, the power-pptx pattern).
+3. **typecheck** — `pyright -p pyright-ci.json` in strict mode (auto-includes
+   every new module under `src/power_docx/` while tracking legacy upstream
+   exclusions to burn down).
 
 ## Conventions
 

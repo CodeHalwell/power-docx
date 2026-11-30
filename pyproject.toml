@@ -136,11 +136,12 @@ known-local-folder = ["helpers"]
 version = {attr = "power_docx.__version__"}
 
 [tool.setuptools.package-data]
-# Ship the bundled coding-agent skill (SKILL.md + reference docs) so that
-# `python -m power_docx.skill install` and `power-docx-skill install` work
-# from wheel installs, alongside the default.docx templates and PEP 561 marker.
+# Ship the bundled coding-agent skill (SKILL.md + reference docs), OOXML XSD
+# schemas (byte-identical to ref/xsd/), default.docx templates, and PEP 561 marker.
 power_docx = [
     "py.typed",
+    "schemas/*.xsd",
+    "schemas/opc-xsd/*.xsd",
     "skill/SKILL.md",
     "skill/references/*.md",
     "templates/*",

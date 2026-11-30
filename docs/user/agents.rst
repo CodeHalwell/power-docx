@@ -87,6 +87,7 @@ What the skill contains
   - ``measurement.md``
   - ``page-aware-layout.md``
   - ``render.md``
+  - ``validation.md``
 
 Repository mirror
 -----------------

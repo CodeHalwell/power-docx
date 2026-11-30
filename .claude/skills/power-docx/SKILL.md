@@ -137,6 +137,10 @@ from power_docx.render import renderer_available
 if renderer_available():
     page_pngs = doc.render_pages(out_dir="out/pages", dpi=150)
 review_bundle = doc.review("out/review", render=False)  # or CLI: power-docx review file.docx
+
+# --- offline OOXML XSD schema validation & round-trip check ---
+val_report = doc.validate()                             # WML/DML/OPC XSD + round-trip + lint
+assert val_report.is_valid
 ```
 
 ## House rules
@@ -168,9 +172,10 @@ review_bundle = doc.review("out/review", render=False)  # or CLI: power-docx rev
 8. **Never mutate XML on read.** Getter properties (`content_box`, `total_width`,
    `estimate_lines()`, `estimate_pages()`, `lint()`, `audit()`, formatting props)
    are pure reads; assigning `None` clears explicit overrides.
-9. **Always verify round-trip.** After generating or editing a `.docx`, reload
-   it with `Document(path)` (or `BytesIO`) and inspect paragraphs, tables, and
-   sections to confirm the saved package opens cleanly.
+9. **Always verify schema validity and round-trip.** Run `doc.validate()` (or
+   `validate_document(path)`) to verify the generated `.docx` passes bundled
+   ECMA-376 WML/DML/OPC XSD validation, Word repair-trigger checks, and
+   save → reopen → save round-trip fidelity cleanly.
 
 ## Common pitfalls and anti-patterns
 
@@ -229,3 +234,6 @@ Read the focused reference file for the subsystem you are working on:
 - **`references/render.md`** — headless rendering (`render_to_pdf`,
   `render_pages`, `make_contact_sheets`, `POWER_DOCX_SOFFICE`,
   `RendererUnavailable`) and `power-docx review` visual/audit review bundles.
+- **`references/validation.md`** — offline OOXML XSD validation against bundled
+  ECMA-376 schemas (`validate_document`, `doc.validate()`, `assert_schema_valid`,
+  `iter_schema_violations`), Word repair-trigger checks, and `roundtrip_changes`.

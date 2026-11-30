@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from power_docx.text.measurement import PageEstimate
     from power_docx.text.paragraph import Paragraph
     from power_docx.theme import Theme
+    from power_docx.validation import ValidationReport
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +100,9 @@ class Document(ElementProxy):
         last_run = runs[-1]
 
         # -- Note that comments can only appear in the document part --
-        comment = self.comments.add_comment(text=text, author=author, initials=initials)
+        comment = self.comments.add_comment(
+            text="" if text is None else text, author=author, initials=initials
+        )
 
         # -- let the first run orchestrate placement of the comment range start and end --
         first_run.mark_comment_range(last_run, comment.comment_id)
@@ -647,6 +650,27 @@ class Document(ElementProxy):
         from power_docx.lint import tidy_document
 
         return tidy_document(self, tol=tol)
+
+    def validate(
+        self,
+        *,
+        check_schema: bool = True,
+        check_roundtrip: bool = True,
+        check_fonts: bool = True,
+    ) -> ValidationReport:
+        """Validate this document against bundled OOXML XSDs, round-trip fidelity, and audit.
+
+        Read-only: never mutates this document. Delegates to
+        :func:`power_docx.validation.validate_document`.
+        """
+        from power_docx.validation import validate_document
+
+        return validate_document(
+            self,
+            check_schema=check_schema,
+            check_roundtrip=check_roundtrip,
+            check_fonts=check_fonts,
+        )
 
     @property
     def _block_width(self) -> Length:

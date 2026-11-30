@@ -188,12 +188,12 @@ humans) can see the result.
 
 Harden against the "opens fine but Word offers to repair it" class of bug.
 
-- [ ] Package the WML XSDs from `ref/xsd` into the wheel; `validation.py`
+- [x] Package the WML XSDs from `ref/xsd` into the wheel; `validation.py`
   validating document XML against them. `[med/high]`
-- [ ] `tests/integration/` round-trip harness (save → open → save
+- [x] `tests/integration/` round-trip harness (save → open → save
   byte-clean) as a **release blocker** on `master`, plus a schema test
   whenever new XML is emitted. `[med/high]`
-- [ ] Bring `pyright` strict green: start from a scoped entry-point config
+- [x] Bring `pyright` strict green: start from a scoped entry-point config
   (`pyright-ci.json`, the power-pptx pattern), gate that in CI, then expand
   to all of `src` + `tests`. `[high/med]`
 

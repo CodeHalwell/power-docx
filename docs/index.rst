@@ -83,6 +83,7 @@ User Guide
    user/compose
    user/design
    user/render
+   user/validation
    user/hdrftr
    user/api-concepts
    user/styles-understanding
