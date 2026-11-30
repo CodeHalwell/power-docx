@@ -131,6 +131,12 @@ from power_docx.design import DesignTokens, report as report_recipe
 tokens = DesignTokens.from_seed("#1E40AF", harmony="analogous")
 tokens.apply_to(doc)                                 # styles + word/theme/theme1.xml
 skeleton = report_recipe(title="Q4 Review", tokens=tokens)
+
+# --- render to PDF/PNG and generate visual review bundles (optional LibreOffice/Poppler) ---
+from power_docx.render import renderer_available
+if renderer_available():
+    page_pngs = doc.render_pages(out_dir="out/pages", dpi=150)
+review_bundle = doc.review("out/review", render=False)  # or CLI: power-docx review file.docx
 ```
 
 ## House rules
@@ -220,3 +226,6 @@ Read the focused reference file for the subsystem you are working on:
 - **`references/page-aware-layout.md`** — `ContentBox`, `PageSize`,
   `distribute_widths`, column-safe media and tables, pagination hygiene, and
   multi-section orientation management.
+- **`references/render.md`** — headless rendering (`render_to_pdf`,
+  `render_pages`, `make_contact_sheets`, `POWER_DOCX_SOFFICE`,
+  `RendererUnavailable`) and `power-docx review` visual/audit review bundles.

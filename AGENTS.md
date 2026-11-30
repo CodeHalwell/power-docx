@@ -42,7 +42,7 @@ the same way:
 ```
 src/power_docx/        # the library (importable package)
   __init__.py          # public exports + __version__ + content-type -> Part map
-  __main__.py          # top-level `power-docx` CLI dispatcher (`lint`, `skill`)
+  __main__.py          # top-level `power-docx` CLI dispatcher (`lint`, `review`, `skill`)
   api.py               # Document() factory entry point
   package.py           # OpcPackage graph
   document.py          # Document object
@@ -50,6 +50,8 @@ src/power_docx/        # the library (importable package)
   lint.py              # Document linter (Document.lint/tidy) and SARIF/JSON output
   lint_cli.py          # `power-docx lint` CLI implementation
   audit.py             # Whole-document read-only audit() health check
+  render.py            # Headless docx -> PDF -> PNG rendering & contact sheets
+  review.py            # Review bundle builder & `power-docx review` CLI
   compose/             # Declarative authoring (from_spec, from_json, from_yaml)
   design/              # DesignTokens, token-to-style mapping, document recipes
   theme.py             # Reader/writer for word/theme/theme1.xml (colors + fonts)

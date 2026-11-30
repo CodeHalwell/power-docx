@@ -80,6 +80,17 @@ Unreleased
   reader/writer for ``theme1.xml`` colors and major/minor fonts, lint-clean
   document recipes (``report``, ``memo``, ``letter``, ``article``), and
   top-level ``"design"`` integration in ``power_docx.compose.from_spec()``.
+- Add Phase 7 headless rendering and review bundles (``power_docx.render``,
+  ``power_docx.review``, and ``power-docx review`` CLI): ``render_to_pdf()``,
+  ``render_pages()``, ``render_page()``, ``make_contact_sheets()``,
+  ``renderer_available()``, ``Document.render_pdf()`` / ``render_pages()`` /
+  ``review()``, ``POWER_DOCX_SOFFICE`` discovery, hardened LibreOffice profile
+  and process-tree timeout cleanup, fontconfig propagation, clear
+  ``RendererUnavailable`` / ``RendererError`` exceptions, and
+  ``power-docx review FILE`` emitting page PNGs, labeled Pillow contact sheets,
+  ``audit.md``, ``lint.json``, ``lint.sarif``, ``manifest.json``, ``REVIEW.md``,
+  and an ``index.html`` gallery (plus ``--no-render`` static validation mode
+  and batch review support).
 
 
 1.2.0 (2025-06-16)
