@@ -1,3 +1,5 @@
+![power-docx — Page-Aware Word Documents from Python](docs/_static/img/power-docx-banner.jpg)
+
 # power-docx
 
 **Word documents from Python — a native agentic library.**
