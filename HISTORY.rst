@@ -111,14 +111,39 @@ Unreleased
   add ``docs/user/examples.rst``, modernize Sphinx configuration (``sphinx>=7.4``
   + ``furo`` theme) for Python 3.10–3.15, refresh ``README.md``, and deploy
   Sphinx HTML docs to GitHub Pages via ``.github/workflows/pages.yml``.
-- Add a 10-document real-world showcase bank under ``examples/real_world/``
-  (with 10 distinct ``DesignTokens`` brand identities in ``_brands.py``,
-  reusable callout/KPI/table/chart/signature helpers in ``_common.py``, and
-  ``build_all.py`` runner) covering board reports, engineering RFCs, commercial
-  SOWs/invoices, CISO security briefings, research whitepapers, declarative
-  GTM playbooks, regulated A4 clinical protocols, executive offer letters, SRE
-  postmortem memos, and multilingual global handbooks, verified continuously in
-  ``tests/test_examples.py``.
+- Expand the real-world showcase bank under ``examples/real_world/`` from 10 to
+  30 visually-reviewed documents (backed by 20 curated ``DesignTokens`` brand
+  identities in ``_brands.py`` and TrueType-labeled visual charts/cards in
+  ``_common.py``) spanning 1-page briefs/CVs/POs to a 7-page, 6-section
+  compendium across Letter, A4, Executive, US Legal, and Tabloid 11"×17"
+  geometries, verified continuously in ``tests/test_examples.py``.
+- Add high-impact authoring usability helpers surfaced by visual QA:
+  ``Table.set_cell_margins()`` (schema-ordered ``<w:tblCellMar>``),
+  ``_Row.unique_cells`` (safe deduplication of merged cell spans),
+  ``Paragraph.add_hyperlink()`` (external URLs and internal ``#bookmark``
+  anchors), ``Paragraph.add_field()`` and ``Paragraph.add_page_number()``,
+  ``Paragraph.add_right_tab_stop()`` (automatically clearing inherited
+  ``Footer``/``Header`` style tab stops), ``Paragraph.set_list_numbering()``,
+  ``Document.new_list_numbering()`` and ``Document.add_numbered_list()``
+  (restarting numbering cleanly via ``<w:startOverride>``), plus
+  ``add_callout()``, ``add_divider()``, ``style_table()``, and
+  ``set_table_cell_margins()`` in ``power_docx.design`` (and matching
+  ``callout``, ``divider``, ``url`` runs, ``page_numbers`` footers, restarted
+  ordered ``list``, and ``styled: true`` table support in
+  ``power_docx.compose.from_spec()``).
+- Fix five subtle layout and XML bugs uncovered via rendered image review:
+  (1) ``CT_Body.add_section_break()`` now moves the prior ``<w:sectPr>`` into
+  the section-break paragraph instead of reusing it as the new sentinel, so
+  existing ``Section`` proxies stay bound to their original section;
+  (2) ``Document.add_section(..., link_headers_and_footers=False)`` now unlinks
+  even-page and first-page headers/footers when enabled;
+  (3) ``style_table()`` and ``_Row.unique_cells`` track ``<w:tc>`` elements
+  directly instead of ephemeral ``id()`` integers, preventing unshaded merged
+  header cells;
+  (4) ``compose.from_spec()`` resets inherited ``different_first_page_header_footer``
+  on unlinked subsequent sections unless explicitly configured; and
+  (5) ``make_contact_sheets()`` tightly frames landscape page thumbnails instead
+  of letterboxing them inside portrait slots.
 
 
 1.2.0 (2025-06-16)

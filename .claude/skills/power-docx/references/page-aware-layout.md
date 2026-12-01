@@ -111,8 +111,12 @@ Apply these rules globally on your styles so Word lays out pages cleanly:
 - **Keep short callouts/blocks intact:** Set `keep_together = True` on callout
   boxes, quotes, and code blocks so they don't split awkwardly across a page
   boundary.
-- **Deliberate chapter starts:** Use `doc.add_heading("Chapter 2", level=1, page_break_before=True)`
-  or `doc.add_page_break(before=paragraph)` instead of inserting stray blank paragraphs.
+- **Deliberate chapter starts (avoid blank pages):** Always prefer
+  `doc.add_heading("Chapter 2", level=1, page_break_before=True)` or
+  `doc.add_page_break(before=paragraph)` over a standalone `doc.add_page_break()`.
+  When preceding content ends right near the bottom margin, a standalone break
+  paragraph wraps onto a fresh page and immediately breaks again, emitting an
+  empty blank page.
 - **Prevent mid-row table splits and repeat headers:** Set `row.cant_split = True`
   and `table.rows[0].is_header = True`, or apply defaults across the whole
   document with `doc.apply_pagination_defaults(keep_table_rows_together=True)`.
@@ -131,10 +135,11 @@ doc.apply_pagination_defaults(keep_table_rows_together=True)
 page_est = doc.estimate_pages()
 ```
 
-## 5. Lint, tidy, and verify round-trip
+## 5. Lint, tidy, validate, and visually inspect
 
-Before declaring a generated `.docx` done, run `doc.lint()` / `doc.tidy()` (see
-`references/lint.md`) and reload from disk (or `BytesIO`):
+Before declaring a generated `.docx` done, run `doc.lint()` / `doc.tidy()`,
+verify offline ECMA-376 XSD + round-trip via `doc.validate()`, and render PNG
+previews (`power-docx review`) when LibreOffice/Poppler are available:
 
 ```python
 from io import BytesIO
@@ -143,16 +148,9 @@ from power_docx import Document
 def verify_round_trip(doc) -> Document:
     doc.tidy()
     assert doc.lint().is_clean
+    assert doc.validate().is_valid
     buf = BytesIO()
     doc.save(buf)
     buf.seek(0)
     return Document(buf)
 ```
-
-## Roadmap note
-
-Upcoming phases build directly on the Phase 2–5 layout, linting, measurement,
-and declarative `compose` core (see `references/compose.md` and `ROADMAP.md`):
-
-- **Phase 6–7 (`2.6.0`–`2.7.0`)**: `DesignTokens` / document recipes and
-  `render.py` / `power-docx review`.

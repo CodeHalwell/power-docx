@@ -51,24 +51,25 @@ class CT_Body(BaseOxmlElement):
     def add_section_break(self) -> CT_SectPr:
         """Return `w:sectPr` element for new section added at end of document.
 
-        The last `w:sectPr` becomes the second-to-last, with the new `w:sectPr` being an
-        exact clone of the previous one, except that all header and footer references
-        are removed (and are therefore now "inherited" from the prior section).
-
-        A copy of the previously-last `w:sectPr` will now appear in a new `w:p` at the
-        end of the document. The returned `w:sectPr` is the sentinel `w:sectPr` for the
-        document (and as implemented, `is` the prior sentinel `w:sectPr` with headers
-        and footers removed).
+        The previously-last `w:sectPr` is moved into a new `w:p/w:pPr/w:sectPr` so any
+        existing |Section| proxy referencing that section stays bound to it rather than
+        silently pointing at the newly-added section. The returned sentinel `w:body/w:sectPr`
+        is a clone of the previous one with all header and footer references removed (so
+        they inherit from the prior section by default).
         """
-        # ---get the sectPr at file-end, which controls last section (sections[-1])---
-        sentinel_sectPr = self.get_or_add_sectPr()
-        # ---add exact copy to new `w:p` element; that is now second-to last section---
-        self.add_p().set_sectPr(sentinel_sectPr.clone())
-        # ---remove any header or footer references from "new" last section---
-        for hdrftr_ref in sentinel_sectPr.xpath("w:headerReference|w:footerReference"):
-            sentinel_sectPr.remove(hdrftr_ref)
-        # ---the sentinel `w:sectPr` now controls the new last section---
-        return sentinel_sectPr
+        # ---get the sectPr at file-end, which currently controls sections[-1]---
+        prior_sectPr = self.get_or_add_sectPr()
+        # ---clone for the new last section and strip header/footer refs so it inherits---
+        new_sectPr = prior_sectPr.clone()
+        for hdrftr_ref in new_sectPr.xpath("w:headerReference|w:footerReference"):
+            new_sectPr.remove(hdrftr_ref)
+        # ---move prior_sectPr into `w:p/w:pPr` so existing Section proxies stay valid---
+        p = self.add_p()
+        self.remove(prior_sectPr)
+        p.set_sectPr(prior_sectPr)
+        # ---append cleaned clone as the new sentinel `w:body/w:sectPr`---
+        self.append(new_sectPr)
+        return new_sectPr
 
     def clear_content(self):
         """Remove all content child elements from this <w:body> element.

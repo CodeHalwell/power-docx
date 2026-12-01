@@ -792,19 +792,24 @@ def make_contact_sheets(
             with src_img:
                 preview: Any = src_img.convert("RGB")
                 preview.thumbnail((thumb_width, thumb_h), resampling)
-                # Center thumbnail inside its slot on a crisp white card with border
+                pw, ph = int(preview.width), int(preview.height)
+                px = x + (thumb_width - pw) // 2
+                py = y + (thumb_h - ph) // 2
+                # Frame the actual page bounds so landscape pages render as crisp
+                # landscape sheets rather than tall portrait letterboxes.
                 draw.rectangle(
-                    [x - 1, y - 1, x + thumb_width, y + thumb_h],
+                    [px - 1, py - 1, px + pw, py + ph],
                     fill="#FFFFFF",
                     outline="#B8C4D4",
                     width=1,
                 )
-                px = x + (thumb_width - int(preview.width)) // 2
-                py = y + (thumb_h - int(preview.height)) // 2
                 canvas.paste(preview, (px, py))
+            label = f"Page {start + offset + 1:02d}"
+            if pw > ph:
+                label = f"{label} (Landscape)"
             draw.text(
                 (x, y + thumb_h + 7),
-                f"Page {start + offset + 1:02d}",
+                label,
                 font=font,
                 fill="#172334",
             )

@@ -16,6 +16,7 @@
     "tests/test_skill.py",
     "tests/test_skill_examples.py",
     "tests/test_theme.py",
+    "tests/test_usability.py",
     "tests/test_validation.py",
     "tests/text/test_fonts.py",
     "tests/text/test_measurement.py"

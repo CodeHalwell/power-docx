@@ -103,9 +103,10 @@ class DescribeIntegrationRoundTripAndSchemaGate:
         p.set_pagination(widow_control=True, keep_together=True)
         doc.add_comment(r_bold, text="Confirmed in ledger.", author="Auditor", initials="AU")
 
-        # Column-fitted table with repeating header, cant_split, merged cell, and vertical alignment
+        # Column-fitted table with repeating header, cant_split, merges, margins, and alignment
         tbl = doc.add_table(rows=3, cols=3, style="Table Grid", col_ratios=[1, 2, 1])
         tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+        tbl.set_cell_margins(top=Pt(4), bottom=Pt(4), left=Pt(6), right=Pt(6))
         tbl.rows[0].is_header = True
         for row in tbl.rows:
             row.cant_split = True
@@ -119,6 +120,13 @@ class DescribeIntegrationRoundTripAndSchemaGate:
         merged = tbl.cell(2, 0).merge(tbl.cell(2, 1))
         merged.text = "Total (all regions)"
         tbl.cell(2, 2).text = "+24%"
+
+        # Hyperlink, field, restarted numbered lists, callout, and divider
+        p_link = doc.add_paragraph("Reference: ")
+        p_link.add_hyperlink("https://example.com/spec", "Spec Portal", bold=True)
+        doc.add_numbered_list(["First check", "Second check"])
+        doc.add_numbered_list(["Restarted step 1", "Restarted step 2"])
+        s0.footer.paragraphs[0].add_page_number(format="Page {page} of {numpages}", font_size=Pt(9))
 
         # Multiple inline pictures (verifies unique wp:docPr IDs + column clamping)
         doc.add_picture(io.BytesIO(_png_bytes(900, 300)), fit_to_width=True)

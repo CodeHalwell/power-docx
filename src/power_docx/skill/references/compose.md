@@ -15,9 +15,16 @@ spec = {
     "properties": {"title": "Quarterly Report — {{quarter}}", "author": "Analytics"},
     "page_setup": {"page_size": "letter", "margins": "1in"},
     "header": {"text": "Confidential", "alignment": "right"},
-    "footer": "Internal Use Only",
+    "footer": {"text": "Internal Use Only", "page_numbers": True},
     "blocks": [
         {"type": "heading", "level": 1, "text": "Executive Summary"},
+        {"type": "divider", "thickness_pt": 1.0},
+        {
+            "type": "callout",
+            "title": "Headline",
+            "tone": "success",
+            "text": "ARR grew 24% YoY in {{quarter}}.",
+        },
         {
             "type": "paragraph",
             "runs": [
@@ -28,12 +35,15 @@ spec = {
                     "color": "#1B4F72",
                     "comment": {"text": "Verify Q4 ledger.", "author": "QA", "initials": "QA"},
                 },
-                " in {{quarter}}.",
+                " — see ",
+                {"text": "Data Room", "url": "https://example.com/q4", "bold": True},
+                ".",
             ],
         },
         {
             "type": "list",
-            "ordered": False,
+            "ordered": True,
+            "restart": True,
             "items": [
                 "North America exceeded target",
                 {"text": "EMEA highlights", "items": ["UK +18%", "DACH +22%"]},
@@ -41,13 +51,16 @@ spec = {
         },
         {
             "type": "table",
+            "styled": True,
             "headers": ["Region", "Growth", "Notes"],
             "rows": [["NA", "24%", "Above plan"], ["EMEA", "19%", "On plan"]],
             "col_ratios": [1, 1, 2],
+            "col_alignments": ["left", "right", "left"],
+            "cell_padding": {"x": "6pt", "y": "4pt"},
             "cant_split": True,
             "repeat_header": True,
         },
-        {"type": "page_break"},
+        {"type": "heading", "level": 1, "page_break_before": True, "text": "Appendix"},
         {"type": "paragraph", "text": "Appendix notes."},
     ],
     "pagination_defaults": True,

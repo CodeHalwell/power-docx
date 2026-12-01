@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator, List, cast
+from typing import TYPE_CHECKING, Any, Iterator, List, cast
 
 from power_docx.enum.style import WD_STYLE_TYPE
 from power_docx.oxml.text.run import CT_R
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     import power_docx.types as t
     from power_docx.enum.text import WD_PARAGRAPH_ALIGNMENT
     from power_docx.oxml.text.paragraph import CT_P
-    from power_docx.shared import Length
+    from power_docx.shared import Length, RGBColor
     from power_docx.styles.style import CharacterStyle
     from power_docx.text.measurement import LineEstimate
 
@@ -209,6 +209,253 @@ class Paragraph(StoryChild):
             fmt.keep_together = keep_together
         if page_break_before is not None:
             fmt.page_break_before = page_break_before
+        return self
+
+    def add_hyperlink(
+        self,
+        url: str,
+        text: str | None = None,
+        *,
+        color: RGBColor | None = None,
+        underline: bool = True,
+        bold: bool | None = None,
+        italic: bool | None = None,
+        font_size: Length | None = None,
+    ) -> Hyperlink:
+        """Append a clickable external (or ``#bookmark``) hyperlink to this paragraph.
+
+        Creates an external ``RT.HYPERLINK`` relationship on the owning story part
+        (works in document body, headers, footers, table cells, and comments).
+        When *color* is ``None``, defaults to standard Word hyperlink blue
+        (``#0563C1``). Pass ``underline=False`` to disable underlining.
+        """
+        from power_docx.opc.constants import RELATIONSHIP_TYPE as RT
+        from power_docx.oxml.ns import qn
+        from power_docx.oxml.parser import OxmlElement
+        from power_docx.oxml.text.hyperlink import CT_Hyperlink
+        from power_docx.shared import RGBColor as _RGBColor
+
+        if not url or not url.strip():
+            raise ValueError("hyperlink url must be a non-empty string")
+        clean_url = url.strip()
+        display_text = clean_url if text is None else text
+
+        hyperlink_elm = cast(CT_Hyperlink, OxmlElement("w:hyperlink"))
+        if clean_url.startswith("#"):
+            anchor_name = clean_url[1:]
+            if not anchor_name:
+                raise ValueError("bookmark hyperlink '#anchor' must include a bookmark name")
+            hyperlink_elm.set(qn("w:anchor"), anchor_name)
+        else:
+            r_id: str = self.part.relate_to(clean_url, RT.HYPERLINK, is_external=True)
+            hyperlink_elm.set(qn("r:id"), r_id)
+        hyperlink_elm.set(qn("w:history"), "1")
+
+        r_elm = cast(CT_R, OxmlElement("w:r"))
+        hyperlink_elm.append(r_elm)
+        run = Run(r_elm, self)
+        run.text = display_text
+        run.font.color.rgb = _RGBColor(0x05, 0x63, 0xC1) if color is None else color
+        run.underline = underline
+        if bold is not None:
+            run.bold = bold
+        if italic is not None:
+            run.italic = italic
+        if font_size is not None:
+            run.font.size = font_size
+
+        self._p.append(hyperlink_elm)
+        return Hyperlink(hyperlink_elm, self)
+
+    def add_field(
+        self,
+        instruction: str,
+        *,
+        text: str = "",
+        bold: bool | None = None,
+        italic: bool | None = None,
+        color: RGBColor | None = None,
+        font_size: Length | None = None,
+    ) -> Run:
+        """Append a schema-valid Word simple field (``<w:fldSimple>``) such as ``PAGE``.
+
+        Returns the inner :class:`Run` so additional font styling can be applied.
+        """
+        from power_docx.oxml.ns import qn
+        from power_docx.oxml.parser import OxmlElement
+
+        instr = instruction.strip()
+        if not instr:
+            raise ValueError("field instruction must be non-empty (e.g. 'PAGE', 'NUMPAGES')")
+
+        fld = OxmlElement("w:fldSimple")
+        fld.set(qn("w:instr"), f" {instr} ")
+        r_elm = cast(CT_R, OxmlElement("w:r"))
+        fld.append(r_elm)
+        run = Run(r_elm, self)
+        if text:
+            run.text = text
+        if bold is not None:
+            run.bold = bold
+        if italic is not None:
+            run.italic = italic
+        if color is not None:
+            run.font.color.rgb = color
+        if font_size is not None:
+            run.font.size = font_size
+
+        self._p.append(fld)
+        return run
+
+    def add_page_number(
+        self,
+        *,
+        format: str = "Page {page} of {numpages}",
+        font_size: Length | None = None,
+        color: RGBColor | None = None,
+        bold: bool | None = None,
+        italic: bool | None = None,
+    ) -> Paragraph:
+        """Append dynamic ``PAGE`` / ``NUMPAGES`` fields using *format* and return ``self``.
+
+        Supported placeholders in *format* are ``{page}`` (current page number) and
+        ``{numpages}`` (total document pages). Ideal for section headers and footers.
+        """
+        import re
+
+        tokens = re.split(r"(\{page\}|\{numpages\})", format)
+        for token in tokens:
+            if not token:
+                continue
+            if token == "{page}":
+                self.add_field(
+                    "PAGE",
+                    text="1",
+                    bold=bold,
+                    italic=italic,
+                    color=color,
+                    font_size=font_size,
+                )
+            elif token == "{numpages}":
+                self.add_field(
+                    "NUMPAGES",
+                    text="1",
+                    bold=bold,
+                    italic=italic,
+                    color=color,
+                    font_size=font_size,
+                )
+            else:
+                run = self.add_run(token)
+                if bold is not None:
+                    run.bold = bold
+                if italic is not None:
+                    run.italic = italic
+                if color is not None:
+                    run.font.color.rgb = color
+                if font_size is not None:
+                    run.font.size = font_size
+        return self
+
+    def add_right_tab_stop(
+        self,
+        position: int | Length,
+        *,
+        clear_inherited: bool = True,
+    ) -> Paragraph:
+        """Add a right-aligned tab stop at *position*, optionally clearing inherited stops.
+
+        Word's built-in ``Header`` and ``Footer`` styles define hardcoded center (3.25")
+        and right (6.5") tab stops that collide with custom margins or landscape widths.
+        With ``clear_inherited=True`` (the default), this method walks the paragraph's
+        style inheritance chain, emits ``<w:tab w:val="clear"/>`` for any inherited stops
+        at other positions, and inserts a clean ``WD_TAB_ALIGNMENT.RIGHT`` tab stop at
+        *position*. Returns ``self``.
+        """
+        from power_docx.enum.text import WD_TAB_ALIGNMENT
+        from power_docx.oxml.ns import qn
+        from power_docx.shared import Emu, Twips
+        from power_docx.shared import Length as _Length
+
+        target = position if isinstance(position, _Length) else Emu(int(position))
+        target_twips = round(int(target) / 635)
+        tab_stops: Any = self.paragraph_format.tab_stops
+
+        if clear_inherited:
+            inherited_twips: set[int] = set()
+            seen_styles: set[Any] = set()
+            cur_style: Any = self.style
+            while cur_style is not None:
+                s_elm: Any = cur_style._element  # pyright: ignore[reportPrivateUsage]
+                if s_elm is None or s_elm in seen_styles:
+                    break
+                seen_styles.add(s_elm)
+                s_pPr: Any = s_elm.find(qn("w:pPr"))
+                s_tabs: Any = s_pPr.find(qn("w:tabs")) if s_pPr is not None else None
+                if s_tabs is not None:
+                    for tab in s_tabs.findall(qn("w:tab")):
+                        val = tab.get(qn("w:val"))
+                        pos_raw = tab.get(qn("w:pos"))
+                        if val != "clear" and pos_raw is not None:
+                            try:
+                                pos_val = int(pos_raw)
+                            except ValueError:
+                                continue
+                            if pos_val != target_twips:
+                                inherited_twips.add(pos_val)
+                cur_style = getattr(cur_style, "base_style", None)
+
+            for pos_val in sorted(inherited_twips):
+                tab_stops.add_tab_stop(Twips(pos_val), WD_TAB_ALIGNMENT.CLEAR)
+
+        tab_stops.add_tab_stop(target, WD_TAB_ALIGNMENT.RIGHT)
+        return self
+
+    def set_list_numbering(self, num_id: int, *, level: int = 0) -> Paragraph:
+        """Bind this paragraph to numbering instance *num_id* at *level* (0-based).
+
+        Inserts ``<w:numPr>`` in exact ECMA-376 ``CT_PPrBase`` tag order so
+        restarted numbered lists start cleanly at ``1.`` in Word and LibreOffice.
+        """
+        from power_docx.oxml.ns import qn
+        from power_docx.oxml.parser import OxmlElement
+
+        if num_id < 0:
+            raise ValueError(f"num_id must be >= 0; got {num_id!r}")
+        if level < 0 or level > 8:
+            raise ValueError(f"list level must be between 0 and 8; got {level!r}")
+
+        pPr = self._p.get_or_add_pPr()
+        existing = pPr.find(qn("w:numPr"))
+        if existing is not None:
+            pPr.remove(existing)
+
+        numPr = OxmlElement("w:numPr")
+        ilvl = OxmlElement("w:ilvl")
+        ilvl.set(qn("w:val"), str(level))
+        numId_elm = OxmlElement("w:numId")
+        numId_elm.set(qn("w:val"), str(num_id))
+        numPr.append(ilvl)
+        numPr.append(numId_elm)
+
+        # Insert <w:numPr> right after widowControl/framePr/pStyle per CT_PPrBase order
+        before_numpr = {
+            "pStyle",
+            "keepNext",
+            "keepLines",
+            "pageBreakBefore",
+            "framePr",
+            "widowControl",
+        }
+        inserted = False
+        for child in list(pPr):
+            local = str(child.tag).rsplit("}", 1)[-1]
+            if local not in before_numpr:
+                child.addprevious(numPr)
+                inserted = True
+                break
+        if not inserted:
+            pPr.append(numPr)
         return self
 
     def _insert_paragraph_before(self):

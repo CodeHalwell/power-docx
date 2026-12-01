@@ -1,10 +1,12 @@
-"""10 — Multilingual Global Handbook (Unicode/CJK, TextFitter, 3 mixed orientations, iter)."""
+"""10 — Multilingual Global Handbook (Unicode/CJK, TextFitter, 3 mixed orientations, balanced)."""
 
 from __future__ import annotations
 
 from _brands import GLOBAL_INDIGO
 from _common import (
     add_callout_box,
+    add_footer_with_page_numbers,
+    add_signature_block,
     add_styled_table,
     ensure_repo_on_path,
     finalize_and_validate,
@@ -28,12 +30,12 @@ def build() -> DocumentObject:
 
     # Section 0: Letter Portrait — Welcome & Multilingual Code of Conduct
     s0 = doc.sections[0]
-    s0.set_page_size(PageSize.LETTER).set_margins(all=Inches(0.95))
+    s0.set_page_size(PageSize.LETTER).set_margins(all=Inches(0.9))
     GLOBAL_INDIGO.apply_to(doc)
     s0.different_first_page_header_footer = True
     s0.header.paragraphs[0].text = "Global Handbook 2027 — Core Policies"
     s0.header.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    s0.footer.paragraphs[0].text = "Aurora Global Holdings — All Regions"
+    add_footer_with_page_numbers(s0, "Aurora Global Holdings — All Regions", tokens=GLOBAL_INDIGO)
 
     doc.add_heading("Global Employee & Compliance Handbook", level=0)
     doc.add_paragraph(
@@ -102,13 +104,15 @@ def build() -> DocumentObject:
 
     # Section 1: A4 Landscape — Wide Regional Statutory Compliance Matrix
     s1 = doc.add_landscape_section(link_headers_and_footers=False)
-    s1.set_page_size(PageSize.A4, orientation=WD_ORIENT.LANDSCAPE).set_margins(all=Inches(0.8))
+    s1.set_page_size(PageSize.A4, orientation=WD_ORIENT.LANDSCAPE).set_margins(all=Inches(0.75))
     s1.different_first_page_header_footer = False
     s1.header.paragraphs[
         0
-    ].text = "Section 2 — Regional Statutory Leave & Privacy Matrix (Landscape)"
+    ].text = "Section 2 — Regional Statutory Leave & Privacy Matrix (A4 Landscape)"
     s1.header.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    s1.footer.paragraphs[0].text = "Effective January 1, 2027 — Subject to Local Labor Law"
+    add_footer_with_page_numbers(
+        s1, "Effective January 1, 2027 — Subject to Local Labor Law", tokens=GLOBAL_INDIGO
+    )
 
     doc.add_heading("2. Regional Statutory Compliance Matrix", level=1, keep_with_next=True)
     add_styled_table(
@@ -167,25 +171,79 @@ def build() -> DocumentObject:
         status_col=6,
     )
 
-    # Section 2: Return to Letter Portrait — Legal Acknowledgment Appendix
-    s2 = doc.add_portrait_section(link_headers_and_footers=False)
-    s2.set_page_size(PageSize.LETTER).set_margins(all=Inches(0.95))
-    s2.different_first_page_header_footer = False
-    s2.header.paragraphs[0].text = "Appendix — Ethics Hotline & Acknowledgment"
-    s2.header.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    s2.footer.paragraphs[0].text = "Aurora Global Holdings — Legal Appendix"
-
-    doc.add_heading("3. Ethics Reporting & Policy Updates", level=1, keep_with_next=True)
+    doc.add_heading(
+        "Cross-Border Work & Statutory Holiday Governance", level=2, keep_with_next=True
+    )
     doc.add_paragraph(
-        "Employees may report concerns confidentially in any supported language via our "
-        "24/7 independent ethics portal. Retaliation against good-faith reporters is "
-        "strictly prohibited under global policy.",
+        "Employees may request up to 20 business days of temporary international remote work "
+        "per calendar year with advance tax and immigration clearance via Global Mobility. "
+        "Public holidays follow the employee's primary payroll jurisdiction, plus two annual "
+        "floating cultural observance days.",
         style="Body",
+    )
+    add_callout_box(
+        doc,
+        "Data Localization & Privacy Reminder",
+        "Customer personal data originating in the EEA, UK, Japan, or South Korea must remain "
+        "within approved regional cloud clusters unless covered by executed Standard Contractual "
+        "Clauses (SCCs) or statutory adequacy decisions.",
+        tokens=GLOBAL_INDIGO,
+        tone="info",
+    )
+
+    # Section 2: Return to Letter Portrait — Ethics Hotline & Acknowledgment Appendix
+    s2 = doc.add_portrait_section(link_headers_and_footers=False)
+    s2.set_page_size(PageSize.LETTER).set_margins(all=Inches(0.9))
+    s2.different_first_page_header_footer = False
+    s2.header.paragraphs[0].text = "Appendix — Ethics Hotline & Policy Acknowledgment"
+    s2.header.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    add_footer_with_page_numbers(
+        s2, "Aurora Global Holdings — Legal Compliance Appendix", tokens=GLOBAL_INDIGO
+    )
+
+    doc.add_heading("3. Ethics Reporting & Whistleblower Protections", level=1, keep_with_next=True)
+    p_eth = doc.add_paragraph(
+        "Employees may report concerns confidentially in any supported language via our "
+        "24/7 independent ",
+        style="Body",
+    )
+    p_eth.add_hyperlink("https://ethics.aurora-global.example", "Global Ethics Portal", bold=True)
+    p_eth.add_run(
+        ". Retaliation against good-faith reporters is strictly prohibited under global policy "
+        "and EU Whistleblowing Directive 2019/1937."
+    )
+
+    add_styled_table(
+        doc,
+        headers=("Region", "24/7 Toll-Free Hotline", "Languages Supported", "Response SLA"),
+        rows=[
+            ("Americas", "+1-800-555-0192", "English, Spanish, French", "< 24 hours"),
+            ("EMEA", "+44-800-014-8910", "English, German, French, Spanish", "< 24 hours"),
+            ("APAC", "+81-120-555-0184", "Japanese, Mandarin, Korean, English", "< 24 hours"),
+        ],
+        tokens=GLOBAL_INDIGO,
+        col_ratios=[1.1, 1.6, 2.3, 1.1],
+    )
+
+    doc.add_heading("4. Annual Policy Acknowledgment", level=1, keep_with_next=True)
+    doc.add_paragraph(
+        "I acknowledge receipt of the 2027 Global Employee & Compliance Handbook, understand "
+        "the Code of Conduct, Data Privacy, and Anti-Retaliation standards applicable to my "
+        "jurisdiction, and agree to complete annual compliance training within 30 days.",
+        style="Body",
+    )
+    add_signature_block(
+        doc,
+        [
+            ("Employee Acknowledgment", "Printed Name & Employee ID"),
+            ("People Operations Verification", "Regional HR Business Partner"),
+        ],
+        tokens=GLOBAL_INDIGO,
     )
 
     # Verify document-order block traversal across all 3 sections
     blocks = list(doc.iter_inner_content())
-    assert len(blocks) >= 12
+    assert len(blocks) >= 14
     assert len(doc.sections) == 3
 
     return finalize_and_validate(doc)

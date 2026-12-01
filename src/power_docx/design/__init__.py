@@ -27,11 +27,15 @@ from power_docx.design.recipes import (
     report,
 )
 from power_docx.design.style import (
+    add_callout,
+    add_divider,
     apply_tokens,
     set_cell_shading,
     set_paragraph_border,
     set_paragraph_shading,
     set_table_borders,
+    set_table_cell_margins,
+    style_table,
 )
 from power_docx.design.tokens import (
     DesignTokens,
@@ -49,6 +53,8 @@ __all__ = [
     "ThemeColors",
     "ThemeFonts",
     "TypographyToken",
+    "add_callout",
+    "add_divider",
     "apply_tokens",
     "article",
     "available_presets",
@@ -63,4 +69,6 @@ __all__ = [
     "set_paragraph_border",
     "set_paragraph_shading",
     "set_table_borders",
+    "set_table_cell_margins",
+    "style_table",
 ]

@@ -93,17 +93,50 @@ group = table.cell(1, 0).merge(table.cell(2, 0))
 group.text = "EMEA"
 ```
 
+## Cell padding and one-call publication styling
+
+Use `table.set_cell_margins(...)` to write schema-ordered `<w:tblCellMar>`
+(`top`, `left`, `bottom`, `right` before `<w:tblLook>`) so cell text never crowds
+table borders, or use `power_docx.design.style_table()` for full borders,
+header shading, zebra striping, repeating headers, and row split protection:
+
+```python
+from power_docx import Document
+from power_docx.design import DesignTokens, style_table
+from power_docx.shared import Pt
+
+doc = Document()
+table = doc.add_table(rows=3, cols=3, col_ratios=[1, 2, 1])
+table.set_cell_margins(top=Pt(4), bottom=Pt(4), left=Pt(6), right=Pt(6))
+style_table(table, tokens=DesignTokens.from_preset("corporate_navy"))
+```
+
 ## Reading tables safely (merged cells & irregular rows)
 
-When reading existing Word documents, rows may contain merged spans or omitted
-leading/trailing grid columns:
+When reading or styling tables with merged spans or omitted leading/trailing
+grid columns:
 
 - `cell.grid_span` tells you how many grid columns a cell spans.
 - `row.grid_cols_before` and `row.grid_cols_after` report omitted grid columns
   at the start or end of a row.
-- `table.row_cells(row_idx)` and `table.column_cells(col_idx)` return the
-  effective grid sequence (repeating merged `_Cell` proxies across their span).
-  Deduplicate by `cell._tc` if you want each physical cell only once.
+- **`row.unique_cells`** returns each distinct physical `<w:tc>` cell in a row
+  exactly once in document order, holding strong references so merged spans are
+  never skipped due to ephemeral `lxml` proxy `id()` reuse:
+
+```python
+from power_docx import Document
+
+doc = Document()
+table = doc.add_table(rows=2, cols=4, style="Table Grid")
+table.cell(0, 1).merge(table.cell(0, 3))
+for cell in table.rows[0].unique_cells:
+    print(cell.grid_span, cell.text)
+```
+
+> **Pitfall:** Avoid deduplicating cells with `id(cell._tc)` across repeated
+> `row.cells[i]` lookups — Python may garbage-collect temporary proxies and
+> reuse the same `id()` for a later cell. Always iterate `row.unique_cells` (or
+> keep the `cell._tc` objects themselves in a `set`).
 
 ## Adding columns and nested tables
 

@@ -80,10 +80,11 @@ pf.keep_with_next = False             # set True on headings & captions
 pf.page_break_before = False          # set True to always start on a new page
 ```
 
-## Tab stops
+## Tab stops (and clearing inherited Footer/Header tabs)
 
-Use tab stops aligned to the text column width for clean right-aligned metadata
-(e.g. title on left, date on right) without needing a borderless table:
+Use `p.add_right_tab_stop(section.content_width)` whenever you want clean
+left/right split text (especially in `Footer` and `Header` paragraphs, where
+`default.docx` inherits hardcoded `3.25"` center and `6.5"` right tab stops):
 
 ```python
 from power_docx import Document
@@ -91,15 +92,55 @@ from power_docx.enum.text import WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from power_docx.shared import Inches
 
 doc = Document()
+sec = doc.sections[0]
+sec.set_margins(all=Inches(0.75))  # 7.0" content width
+
+# Footer with clean flush-right "Page X of Y" (auto-clears inherited style tabs)
+ftr_p = sec.footer.paragraphs[0]
+ftr_p.add_right_tab_stop(sec.content_width)
+ftr_p.add_run("Quarterly Report — Confidential\t")
+ftr_p.add_page_number()
+
+# Leader-dot right tab stop in body text
 p = doc.add_paragraph()
 p.paragraph_format.tab_stops.add_tab_stop(
-    Inches(6.0),
+    sec.content_width,
     alignment=WD_TAB_ALIGNMENT.RIGHT,
     leader=WD_TAB_LEADER.DOTS,
 )
 r = p.add_run("Section 1: Overview")
 r.add_tab()
 p.add_run("Page 3")
+```
+
+## Dynamic Word fields & page numbers
+
+Insert ECMA-376 `<w:fldSimple>` fields directly with `Paragraph.add_field()` or
+the high-level `Paragraph.add_page_number()` helper:
+
+```python
+from power_docx import Document
+
+doc = Document()
+ftr_p = doc.sections[0].footer.paragraphs[0]
+ftr_p.add_page_number(format="Page {page} of {numpages}")
+ftr_p.add_field("DATE", text="2026-11-30")
+```
+
+## Restarted numbered lists (`add_numbered_list`)
+
+Applying `style="List Number"` to a second list continues numbering from the
+previous list (`4, 5, 6...`). Use `doc.add_numbered_list(...)` (or
+`doc.new_list_numbering()` + `p.set_list_numbering(...)`) to emit a fresh
+`<w:num>` with `<w:startOverride>` so each list starts cleanly at `1.`:
+
+```python
+from power_docx import Document
+
+doc = Document()
+doc.add_numbered_list(["Configure API key", "Run smoke test"])
+doc.add_paragraph("Next procedure:")
+doc.add_numbered_list(["Verify signature", "Deploy to production"])  # restarts at 1.
 ```
 
 ## Breaks and rendered page breaks
@@ -128,19 +169,25 @@ for p in doc.paragraphs:
             print(brk.preceding_paragraph_fragment, brk.following_paragraph_fragment)
 ```
 
-## Reading hyperlinks in paragraphs
+## Adding and reading hyperlinks
 
-`paragraph.hyperlinks` lists all `Hyperlink` objects in a paragraph, and
-`paragraph.iter_inner_content()` yields `Run` and `Hyperlink` objects in their
-exact reading order:
+Create clickable external URLs or internal `#bookmark` anchors with
+`Paragraph.add_hyperlink()`, and iterate existing `Run` and `Hyperlink` items
+with `paragraph.iter_inner_content()`:
 
 ```python
 from power_docx import Document
 from power_docx.text.hyperlink import Hyperlink
 
 doc = Document()
-for p in doc.paragraphs:
-    for item in p.iter_inner_content():
+p = doc.add_paragraph("Read the ")
+p.add_hyperlink("https://codehalwell.github.io/power-docx/", "documentation", bold=True)
+p.add_run(" or jump to ")
+p.add_hyperlink("#appendix", "Appendix A")
+p.add_run(".")
+
+for para in doc.paragraphs:
+    for item in para.iter_inner_content():
         if isinstance(item, Hyperlink):
             print(item.text, "->", item.url)
 ```

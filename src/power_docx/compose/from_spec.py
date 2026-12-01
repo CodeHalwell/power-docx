@@ -48,6 +48,7 @@ from power_docx.shared import Cm, Emu, Inches, Length, Mm, Pt, RGBColor, Twips
 from power_docx.styles.style import CharacterStyle, ParagraphStyle
 
 if TYPE_CHECKING:
+    from power_docx.design.tokens import DesignTokens
     from power_docx.document import Document as DocumentObject
     from power_docx.section import Section
     from power_docx.text.paragraph import Paragraph
@@ -138,6 +139,10 @@ _VALID_MARGIN_KEYS: frozenset[str] = frozenset(
     {"all", "bottom", "gutter", "left", "right", "top", "x", "y"}
 )
 
+_VALID_CELL_PADDING_KEYS: frozenset[str] = frozenset(
+    {"all", "bottom", "left", "right", "top", "x", "y"}
+)
+
 _VALID_SECTION_KEYS: frozenset[str] = (
     _VALID_PAGE_SETUP_KEYS
     | {
@@ -155,7 +160,7 @@ _VALID_SECTION_KEYS: frozenset[str] = (
 )
 
 _VALID_HDRFTR_KEYS: frozenset[str] = frozenset(
-    {"alignment", "blocks", "linked", "paragraphs", "runs", "text"}
+    {"alignment", "blocks", "linked", "page_numbers", "paragraphs", "runs", "text"}
 )
 
 _VALID_STYLE_KEYS: frozenset[str] = frozenset(
@@ -182,7 +187,15 @@ _VALID_PAGINATION_DEFAULT_KEYS: frozenset[str] = frozenset(
 )
 
 _VALID_BLOCK_TYPES: frozenset[str] = frozenset(
-    {"heading", "image", "list", "page_break", "paragraph", "table"}
+    {"callout", "divider", "heading", "image", "list", "page_break", "paragraph", "table"}
+)
+
+_VALID_CALLOUT_KEYS: frozenset[str] = frozenset(
+    {"accent_color", "fill_color", "font_size", "interpolate", "text", "title", "tone", "type"}
+)
+
+_VALID_DIVIDER_KEYS: frozenset[str] = frozenset(
+    {"color", "space_after", "space_before", "thickness_pt", "type"}
 )
 
 _VALID_PARAGRAPH_KEYS: frozenset[str] = frozenset(
@@ -242,11 +255,12 @@ _VALID_RUN_KEYS: frozenset[str] = frozenset(
         "superscript",
         "text",
         "underline",
+        "url",
     }
 )
 
 _VALID_LIST_KEYS: frozenset[str] = frozenset(
-    {"interpolate", "items", "ordered", "style", "type"}
+    {"interpolate", "items", "ordered", "restart", "start", "style", "type"}
 )
 
 _VALID_LIST_ITEM_KEYS: frozenset[str] = frozenset(
@@ -257,14 +271,21 @@ _VALID_TABLE_KEYS: frozenset[str] = frozenset(
     {
         "alignment",
         "autofit",
+        "border_color",
         "cant_split",
+        "cell_padding",
+        "col_alignments",
         "col_ratios",
         "col_widths",
+        "header_fill",
+        "header_text_color",
         "headers",
         "interpolate",
         "repeat_header",
         "rows",
+        "stripe_fill",
         "style",
+        "styled",
         "type",
         "width",
     }
@@ -548,6 +569,7 @@ class _Context:
     base_dir: Path | None = None
     variables: Mapping[str, Any] = ()  # type: ignore[assignment]
     interpolate: bool = True
+    design_tokens: DesignTokens | None = None
 
     def resolve_file(self, value: Any, path: str) -> str:
         """Resolve *value* to an existing file path, enforcing ``safe`` confinement."""
@@ -701,7 +723,14 @@ def from_spec(
 
     # 2.5 Design tokens (applied before custom `styles` so styles can refine them)
     if "design" in spec and spec["design"] is not None:
-        _apply_design(doc, spec["design"], ctx)
+        tokens = _apply_design(doc, spec["design"], ctx)
+        ctx = _Context(
+            safe=ctx.safe,
+            base_dir=ctx.base_dir,
+            variables=ctx.variables,
+            interpolate=ctx.interpolate,
+            design_tokens=tokens,
+        )
 
     # 3. Styles
     if "styles" in spec and spec["styles"] is not None:
@@ -873,7 +902,7 @@ _VALID_DESIGN_KEYS: frozenset[str] = frozenset(
 )
 
 
-def _apply_design(doc: DocumentObject, raw: Any, ctx: _Context) -> None:
+def _apply_design(doc: DocumentObject, raw: Any, ctx: _Context) -> DesignTokens:
     from power_docx.design import DesignTokens, apply_tokens
 
     update_theme = True
@@ -978,6 +1007,7 @@ def _apply_design(doc: DocumentObject, raw: Any, ctx: _Context) -> None:
         )
 
     apply_tokens(doc, tokens, update_theme=update_theme)
+    return tokens
 
 
 def _apply_styles(doc: DocumentObject, raw: Any, ctx: _Context) -> None:
@@ -1167,6 +1197,30 @@ def _build_section(doc: DocumentObject, raw: Any, *, index: int, ctx: _Context) 
             )
         sec = doc.add_section(start_type, link_headers_and_footers=link_hf)
 
+        # `add_section()` clones the previous section's `<w:sectPr>`, which would
+        # silently inherit `<w:titlePg/>` (different_first_page_header_footer) and
+        # hide newly specified `header`/`footer` slots on single-page sections.
+        page_setup_raw = sec_spec.get("page_setup")
+        explicit_dfp = (
+            sec_spec.get("different_first_page_header_footer") is not None
+            or (
+                isinstance(page_setup_raw, Mapping)
+                and cast("Mapping[str, Any]", page_setup_raw).get(
+                    "different_first_page_header_footer"
+                )
+                is not None
+            )
+        )
+        has_first_page_slot = (
+            sec_spec.get("first_page_header") is not None
+            or sec_spec.get("first_page_footer") is not None
+        )
+        has_primary_slot = (
+            sec_spec.get("header") is not None or sec_spec.get("footer") is not None
+        )
+        if not explicit_dfp and not has_first_page_slot and (not link_hf or has_primary_slot):
+            sec.different_first_page_header_footer = False
+
     # Support either nested `page_setup: {...}` or direct page_setup keys on the section.
     if "page_setup" in sec_spec and sec_spec["page_setup"] is not None:
         _apply_page_setup(sec, sec_spec["page_setup"], f"{sec_path}.page_setup")
@@ -1240,14 +1294,46 @@ def _apply_section_headers_footers(
             _build_header_footer_blocks(doc, section, hdr_ftr, blocks, f"{slot_path}.blocks", ctx)
         else:
             p = hdr_ftr.paragraphs[0]
+            has_prefix = False
             if "runs" in hf_map and hf_map["runs"] is not None:
                 p.clear()
                 _add_runs(
                     doc, p, hf_map["runs"], f"{slot_path}.runs", ctx=ctx, allow_comments=False
                 )
+                has_prefix = True
             elif "text" in hf_map and hf_map["text"] is not None:
                 txt = _require_str(hf_map["text"], f"{slot_path}.text")
                 p.text = ctx.render_str(txt, f"{slot_path}.text")
+                has_prefix = bool(txt)
+
+            if "page_numbers" in hf_map and hf_map["page_numbers"] is not None:
+                pn_raw = hf_map["page_numbers"]
+                pn_path = f"{slot_path}.page_numbers"
+                if isinstance(pn_raw, bool):
+                    pn_fmt: str | None = "Page {page} of {numpages}" if pn_raw else None
+                elif isinstance(pn_raw, str):
+                    pn_fmt = ctx.render_str(pn_raw, pn_path)
+                else:
+                    raise _spec_error(
+                        pn_path,
+                        f"expected a boolean or format string; got {_describe(pn_raw)}",
+                    )
+                if pn_fmt is not None:
+                    pn_color: RGBColor | None = None
+                    pn_size: Length | None = None
+                    if p.runs:
+                        last_font = p.runs[-1].font
+                        if last_font.color.rgb is not None:
+                            pn_color = last_font.color.rgb
+                        if last_font.size is not None:
+                            pn_size = last_font.size
+                    elif ctx.design_tokens is not None:
+                        pn_color = ctx.design_tokens.palette.get("muted")
+                    if has_prefix:
+                        p.add_right_tab_stop(section.content_width)
+                        p.add_run("\t")
+                    p.add_page_number(format=pn_fmt, font_size=pn_size, color=pn_color)
+
             if "alignment" in hf_map and hf_map["alignment"] is not None:
                 p.alignment = _parse_enum(
                     hf_map["alignment"], _ALIGN_PARAGRAPH_MAP, f"{slot_path}.alignment"
@@ -1324,6 +1410,7 @@ def _build_blocks(doc: DocumentObject, blocks: list[Any], path: str, *, ctx: _Co
                 base_dir=ctx.base_dir,
                 variables=ctx.variables,
                 interpolate=blk_interp,
+                design_tokens=ctx.design_tokens,
             )
             if blk_interp is not None
             else ctx
@@ -1341,9 +1428,102 @@ def _build_blocks(doc: DocumentObject, blocks: list[Any], path: str, *, ctx: _Co
             )
         elif b_type == "image":
             _build_image(doc, blk, b_path, ctx=blk_ctx)
+        elif b_type == "callout":
+            _build_callout(doc, blk, b_path, ctx=blk_ctx)
+        elif b_type == "divider":
+            _build_divider(doc, blk, b_path, ctx=blk_ctx)
         elif b_type == "page_break":
             _reject_unknown_keys(blk, _VALID_PAGE_BREAK_KEYS, b_path)
             doc.add_page_break()
+
+
+def _build_callout(
+    doc: DocumentObject, blk: Mapping[str, Any], path: str, *, ctx: _Context
+) -> None:
+    from power_docx.design.style import add_callout
+
+    _reject_unknown_keys(blk, _VALID_CALLOUT_KEYS, path)
+    if "text" not in blk or blk["text"] is None:
+        raise _spec_error(path, "callout block is missing required 'text' key")
+    text = ctx.render_str(_require_str(blk["text"], f"{path}.text"), f"{path}.text")
+    title = (
+        ctx.render_str(_require_str(blk["title"], f"{path}.title"), f"{path}.title")
+        if "title" in blk and blk["title"] is not None
+        else None
+    )
+    tone = (
+        ctx.render_str(_require_str(blk["tone"], f"{path}.tone", allow_empty=False), f"{path}.tone")
+        if "tone" in blk and blk["tone"] is not None
+        else None
+    )
+    accent_color = (
+        _parse_color(blk["accent_color"], f"{path}.accent_color")
+        if "accent_color" in blk and blk["accent_color"] is not None
+        else None
+    )
+    fill_color = (
+        _parse_color(blk["fill_color"], f"{path}.fill_color")
+        if "fill_color" in blk and blk["fill_color"] is not None
+        else None
+    )
+    font_size = (
+        _parse_length(blk["font_size"], f"{path}.font_size", default_unit="pt")
+        if "font_size" in blk and blk["font_size"] is not None
+        else None
+    )
+    try:
+        add_callout(
+            doc,
+            text,
+            title=title,
+            tone=tone,
+            tokens=ctx.design_tokens,
+            accent_color=accent_color,
+            fill_color=fill_color,
+            font_size=font_size,
+        )
+    except ValueError as exc:
+        raise _spec_error(f"{path}.tone", str(exc)) from exc
+
+
+def _build_divider(
+    doc: DocumentObject, blk: Mapping[str, Any], path: str, *, ctx: _Context
+) -> None:
+    from power_docx.design.style import add_divider
+
+    _reject_unknown_keys(blk, _VALID_DIVIDER_KEYS, path)
+    color = (
+        _parse_color(blk["color"], f"{path}.color")
+        if "color" in blk and blk["color"] is not None
+        else None
+    )
+    thickness_pt = (
+        _require_number(blk["thickness_pt"], f"{path}.thickness_pt", positive=True)
+        if "thickness_pt" in blk and blk["thickness_pt"] is not None
+        else 0.75
+    )
+    space_before = (
+        _parse_length(
+            blk["space_before"], f"{path}.space_before", default_unit="pt", allow_zero=True
+        )
+        if "space_before" in blk and blk["space_before"] is not None
+        else None
+    )
+    space_after = (
+        _parse_length(
+            blk["space_after"], f"{path}.space_after", default_unit="pt", allow_zero=True
+        )
+        if "space_after" in blk and blk["space_after"] is not None
+        else None
+    )
+    add_divider(
+        doc,
+        color=color,
+        tokens=ctx.design_tokens,
+        thickness_pt=thickness_pt,
+        space_before=space_before,
+        space_after=space_after,
+    )
 
 
 def _build_heading(
@@ -1546,7 +1726,20 @@ def _add_runs(
             if char_style not in doc.styles:
                 raise _spec_error(f"{r_path}.style", f"unknown character style {char_style!r}")
 
-        run = paragraph.add_run(text, style=char_style)
+        if "url" in r_spec and r_spec["url"] is not None:
+            url = ctx.render_str(
+                _require_str(r_spec["url"], f"{r_path}.url", allow_empty=False),
+                f"{r_path}.url",
+            )
+            try:
+                hl = paragraph.add_hyperlink(url, text)
+            except ValueError as exc:
+                raise _spec_error(f"{r_path}.url", str(exc)) from exc
+            run = hl.runs[0]
+            if char_style is not None:
+                run.style = char_style
+        else:
+            run = paragraph.add_run(text, style=char_style)
         _apply_run_marks(doc, run, r_spec, r_path, ctx=ctx, allow_comments=allow_comments)
 
 
@@ -1631,6 +1824,28 @@ def _build_list(
     if "items" not in blk:
         raise _spec_error(path, "list block is missing required 'items' key")
     items = _require_list(blk["items"], f"{path}.items")
+
+    explicit_restart = "restart" in blk and blk["restart"] is not None
+    restart = (
+        _require_bool(blk["restart"], f"{path}.restart")
+        if explicit_restart
+        else ordered
+    )
+    start = (
+        _require_int(blk["start"], f"{path}.start", minimum=1)
+        if "start" in blk and blk["start"] is not None
+        else 1
+    )
+    restart_num_id: int | None = None
+    if ordered and restart:
+        base_style = style_override or "List Number"
+        try:
+            restart_num_id = doc.new_list_numbering(style=base_style, start=start, level=0)
+        except (ValueError, KeyError) as exc:
+            if explicit_restart or "start" in blk:
+                raise _spec_error(f"{path}.restart", str(exc)) from exc
+            restart_num_id = None
+
     _emit_list_items(
         doc,
         items,
@@ -1638,6 +1853,7 @@ def _build_list(
         ordered=ordered,
         default_level=0,
         style_override=style_override,
+        restart_num_id=restart_num_id,
         ctx=ctx,
     )
 
@@ -1650,6 +1866,7 @@ def _emit_list_items(
     ordered: bool,
     default_level: int,
     style_override: str | None,
+    restart_num_id: int | None,
     ctx: _Context,
 ) -> None:
     for idx, item in enumerate(items):
@@ -1657,6 +1874,8 @@ def _emit_list_items(
         if isinstance(item, str):
             style = _list_style_name(ordered, default_level, style_override)
             p = doc.add_paragraph("", style=style)
+            if restart_num_id is not None and default_level == 0:
+                p.set_list_numbering(restart_num_id, level=0)
             text = ctx.render_str(item, i_path)
             if text:
                 p.add_run(text)
@@ -1673,6 +1892,8 @@ def _emit_list_items(
         )
         style = _list_style_name(ordered, level, style_override)
         p = doc.add_paragraph("", style=style)
+        if restart_num_id is not None and level == 0:
+            p.set_list_numbering(restart_num_id, level=0)
         if "runs" in item_map and item_map["runs"] is not None:
             _add_runs(doc, p, item_map["runs"], f"{i_path}.runs", ctx=ctx, allow_comments=True)
         elif "text" in item_map and item_map["text"] is not None:
@@ -1697,8 +1918,36 @@ def _emit_list_items(
                 ordered=ordered,
                 default_level=min(level + 1, 2),
                 style_override=style_override,
+                restart_num_id=restart_num_id,
                 ctx=ctx,
             )
+
+
+def _parse_cell_padding(raw: Any, path: str) -> dict[str, Length]:
+    """Parse ``cell_padding`` length or mapping into ``set_cell_margins`` kwargs."""
+    if not isinstance(raw, Mapping):
+        val = _parse_length(raw, path, default_unit="pt", allow_zero=True)
+        return {"all": val}
+    pad_map = cast("Mapping[str, Any]", raw)
+    _reject_unknown_keys(pad_map, _VALID_CELL_PADDING_KEYS, path)
+    result: dict[str, Length] = {}
+    if "all" in pad_map and pad_map["all"] is not None:
+        all_v = _parse_length(pad_map["all"], f"{path}.all", default_unit="pt", allow_zero=True)
+        result.update(top=all_v, bottom=all_v, left=all_v, right=all_v)
+    if "x" in pad_map and pad_map["x"] is not None:
+        x_v = _parse_length(pad_map["x"], f"{path}.x", default_unit="pt", allow_zero=True)
+        result["left"] = x_v
+        result["right"] = x_v
+    if "y" in pad_map and pad_map["y"] is not None:
+        y_v = _parse_length(pad_map["y"], f"{path}.y", default_unit="pt", allow_zero=True)
+        result["top"] = y_v
+        result["bottom"] = y_v
+    for side in ("top", "bottom", "left", "right"):
+        if side in pad_map and pad_map[side] is not None:
+            result[side] = _parse_length(
+                pad_map[side], f"{path}.{side}", default_unit="pt", allow_zero=True
+            )
+    return result
 
 
 def _build_table_in_container(
@@ -1711,6 +1960,8 @@ def _build_table_in_container(
     default_width: Length,
     is_story: bool,
 ) -> None:
+    from power_docx.design.style import style_table
+
     _reject_unknown_keys(blk, _VALID_TABLE_KEYS, path)
 
     header_rows: list[list[Any]] = []
@@ -1767,6 +2018,57 @@ def _build_table_in_container(
             _require_number(w, f"{path}.col_ratios[{i}]", positive=True)
             for i, w in enumerate(raw_cr)
         ]
+
+    col_alignments: list[WD_ALIGN_PARAGRAPH | None] | None = None
+    if "col_alignments" in blk and blk["col_alignments"] is not None:
+        raw_ca = _require_list(blk["col_alignments"], f"{path}.col_alignments")
+        if len(raw_ca) != num_cols:
+            raise _spec_error(
+                f"{path}.col_alignments",
+                f"expected {num_cols} column alignments to match table columns; got {len(raw_ca)}",
+            )
+        col_alignments = [
+            (
+                _parse_enum(a, _ALIGN_PARAGRAPH_MAP, f"{path}.col_alignments[{i}]")
+                if a is not None
+                else None
+            )
+            for i, a in enumerate(raw_ca)
+        ]
+
+    header_fill = (
+        _parse_color(blk["header_fill"], f"{path}.header_fill")
+        if "header_fill" in blk and blk["header_fill"] is not None
+        else None
+    )
+    header_text_color = (
+        _parse_color(blk["header_text_color"], f"{path}.header_text_color")
+        if "header_text_color" in blk and blk["header_text_color"] is not None
+        else None
+    )
+    stripe_fill = (
+        _parse_color(blk["stripe_fill"], f"{path}.stripe_fill")
+        if "stripe_fill" in blk and blk["stripe_fill"] is not None
+        else None
+    )
+    border_color = (
+        _parse_color(blk["border_color"], f"{path}.border_color")
+        if "border_color" in blk and blk["border_color"] is not None
+        else None
+    )
+    has_style_overrides = any(
+        c is not None for c in (header_fill, header_text_color, stripe_fill, border_color)
+    )
+    styled = (
+        _require_bool(blk["styled"], f"{path}.styled")
+        if "styled" in blk and blk["styled"] is not None
+        else has_style_overrides
+    )
+    cell_padding = (
+        _parse_cell_padding(blk["cell_padding"], f"{path}.cell_padding")
+        if "cell_padding" in blk and blk["cell_padding"] is not None
+        else None
+    )
 
     style_name = "Table Grid"
     if "style" in blk:
@@ -1832,7 +2134,7 @@ def _build_table_in_container(
     cant_split = (
         _require_bool(blk["cant_split"], f"{path}.cant_split")
         if "cant_split" in blk and blk["cant_split"] is not None
-        else False
+        else styled
     )
 
     num_hdr_rows = len(header_rows)
@@ -1885,6 +2187,7 @@ def _build_table_in_container(
                     )
 
             cell = table.cell(r_idx, col_cursor)
+            default_align = col_alignments[col_cursor] if col_alignments is not None else None
             _populate_cell(
                 doc,
                 cell,
@@ -1892,6 +2195,7 @@ def _build_table_in_container(
                 c_path,
                 ctx=ctx,
                 default_bold=is_hdr,
+                default_alignment=default_align,
                 allow_comments=not is_story,
             )
 
@@ -1906,6 +2210,21 @@ def _build_table_in_container(
 
     for r1, c1, r2, c2 in merges:
         table.cell(r1, c1).merge(table.cell(r2, c2))
+
+    if styled:
+        style_table(
+            table,
+            tokens=ctx.design_tokens,
+            header_fill=header_fill,
+            header_text_color=header_text_color,
+            stripe_fill=stripe_fill,
+            border_color=border_color,
+            header_rows=num_hdr_rows,
+            repeat_header=repeat_header,
+            cant_split=cant_split,
+        )
+    if cell_padding is not None:
+        table.set_cell_margins(**cell_padding)
 
 
 def _row_logical_cols(row_cells: list[Any]) -> int:
@@ -1931,6 +2250,7 @@ def _populate_cell(
     *,
     ctx: _Context,
     default_bold: bool,
+    default_alignment: WD_ALIGN_PARAGRAPH | None = None,
     allow_comments: bool,
 ) -> None:
     if isinstance(raw, (str, int, float)) and not isinstance(raw, bool):
@@ -1941,6 +2261,8 @@ def _populate_cell(
             run = p.add_run(text)
             if default_bold:
                 run.bold = True
+        if default_alignment is not None:
+            p.alignment = default_alignment
         return
     if raw is None:
         return
@@ -1958,6 +2280,8 @@ def _populate_cell(
             _populate_simple_paragraph(
                 doc, p, p_raw, f"{path}.paragraphs[{p_idx}]", ctx=ctx, allow_comments=allow_comments
             )
+            if default_alignment is not None and p.alignment is None:
+                p.alignment = default_alignment
     else:
         p = cell.paragraphs[0]
         p.clear()
@@ -1979,6 +2303,8 @@ def _populate_cell(
             p.alignment = _parse_enum(
                 cell_map["alignment"], _ALIGN_PARAGRAPH_MAP, f"{path}.alignment"
             )
+        elif default_alignment is not None:
+            p.alignment = default_alignment
 
 
 def _build_image(
