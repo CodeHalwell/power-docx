@@ -113,6 +113,39 @@ art = article(
 )
 ```
 
+## Visual design helpers (`add_callout`, `add_divider`, `style_table`)
+
+Build publication-grade visual blocks with zero raw XML:
+
+```python
+from power_docx import Document
+from power_docx.design import (
+    DesignTokens,
+    add_callout,
+    add_divider,
+    set_table_cell_margins,
+    style_table,
+)
+from power_docx.shared import Pt
+
+doc = Document()
+tokens = DesignTokens.from_preset("corporate_navy")
+tokens.apply_to(doc)
+
+add_divider(doc, tokens=tokens, thickness_pt=1.25)
+add_callout(
+    doc,
+    "All 30 offline ECMA-376 XSD schemas passed with zero diffs.",
+    title="Release Gate Passed",
+    tone="success",  # info | success | warning | danger
+    tokens=tokens,
+)
+
+tbl = doc.add_table(rows=3, cols=3, col_ratios=[2, 1, 1])
+style_table(tbl, tokens=tokens, header_rows=1, cell_padding_v=Pt(4), cell_padding_h=Pt(6))
+set_table_cell_margins(tbl, top=Pt(4), bottom=Pt(4), left=Pt(6), right=Pt(6))
+```
+
 ## Integrating `design` with `power_docx.compose.from_spec()`
 
 ```python
@@ -125,8 +158,9 @@ doc = from_spec({
     },
     "blocks": [
         {"type": "heading", "level": 1, "text": "Overview"},
-        {"type": "paragraph", "style": "Body", "text": "Styled via design tokens."},
-        {"type": "paragraph", "style": "Quote", "text": "Highlighted callout."},
+        {"type": "divider", "thickness_pt": 1.0},
+        {"type": "callout", "title": "Summary", "tone": "info", "text": "Styled via design tokens."},
+        {"type": "paragraph", "style": "Body", "text": "Body text styled via tokens."},
         {"type": "paragraph", "style": "Code", "text": "power-docx lint report.docx"},
     ],
     "lint": "raise",

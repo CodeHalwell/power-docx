@@ -232,7 +232,8 @@ def _add_metrics_table(
             if c_idx == 0:
                 run.bold = True
 
-    # Fit cleanly to the active section's text column.
+    # Fit cleanly to the active section's text column with comfortable cell padding.
+    tbl.set_cell_margins(top=Pt(4), bottom=Pt(4), left=Pt(6), right=Pt(6))
     if ncols == 2:
         tbl.fit_to_width(doc.content_width, ratios=[0.55, 0.45])
     else:
@@ -417,7 +418,8 @@ def memo(
         if label == "SUBJECT:":
             vr.bold = True
 
-    tbl.fit_to_width(document.content_width, ratios=[0.18, 0.82])
+    tbl.set_cell_margins(top=Pt(2), bottom=Pt(2), left=Pt(0), right=Pt(4))
+    tbl.fit_to_width(document.content_width, ratios=[0.13, 0.87])
 
     if summary:
         quote_p = document.add_paragraph(summary, style="Quote")

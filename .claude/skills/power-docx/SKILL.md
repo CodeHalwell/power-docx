@@ -40,7 +40,7 @@ from power_docx import Document, PageSize
 from power_docx.enum.section import WD_ORIENT
 from power_docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
 from power_docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
-from power_docx.shared import Inches, RGBColor
+from power_docx.shared import Inches, Pt, RGBColor
 
 # --- open / create / save ---
 doc = Document()                           # blank doc from bundled default.docx
@@ -67,18 +67,26 @@ r.bold = True
 r.font.color.rgb = RGBColor(0x1B, 0x4F, 0x72)
 p.add_run(" across all regions.")
 
-# --- lists (via built-in paragraph styles) ---
+# --- lists (bullet style + independently restarted numbered lists) ---
 doc.add_paragraph("First bullet", style="List Bullet")
-doc.add_paragraph("First numbered item", style="List Number")
+doc.add_numbered_list(["Step one", "Step two"])      # restarts cleanly at 1.
 
-# --- page break ---
-doc.add_page_break()                                 # adds a new paragraph containing a break
+# --- hyperlinks, page numbers & flush-right footer tab stops ---
+p.add_hyperlink("https://example.com", "Docs", bold=True)
+ftr_p = section.footer.paragraphs[0]
+ftr_p.add_right_tab_stop(section.content_width)      # clears inherited Footer tabs
+ftr_p.add_run("Confidential\t")
+ftr_p.add_page_number()                              # "Page X of Y"
+
+# --- page break (prefer page_break_before=True on headings to avoid blank pages) ---
+doc.add_heading("2. Next Chapter", level=1, page_break_before=True)
 # Or inline inside an existing paragraph:
 p.add_run().add_break(WD_BREAK.PAGE)
 
 # --- tables sized cleanly to the text column (fixed layout, exact twips) ---
 table = doc.add_table(rows=1, cols=3, style="Table Grid", col_ratios=[1, 2, 2])
 table.alignment = WD_TABLE_ALIGNMENT.CENTER
+table.set_cell_margins(top=Pt(4), bottom=Pt(4), left=Pt(6), right=Pt(6))
 for i, heading in enumerate(("Metric", "Actual", "Notes")):
     cell = table.rows[0].cells[i]
     cell.text = heading
@@ -126,10 +134,13 @@ audit_report = doc.audit()                           # whole-document markdown/J
 from power_docx.compose import from_spec
 spec_doc = from_spec({"design": "corporate_navy", "blocks": [{"type": "heading", "level": 1, "text": "Brief"}]})
 
-# --- or start from design tokens, themes, and document recipes ---
-from power_docx.design import DesignTokens, report as report_recipe
+# --- or start from design tokens, themes, visual components & recipes ---
+from power_docx.design import DesignTokens, add_callout, add_divider, report as report_recipe, style_table
 tokens = DesignTokens.from_seed("#1E40AF", harmony="analogous")
 tokens.apply_to(doc)                                 # styles + word/theme/theme1.xml
+add_divider(doc, tokens=tokens)
+add_callout(doc, "Key takeaway.", title="Summary", tone="info", tokens=tokens)
+style_table(table, tokens=tokens)
 skeleton = report_recipe(title="Q4 Review", tokens=tokens)
 
 # --- render to PDF/PNG and generate visual review bundles (optional LibreOffice/Poppler) ---
@@ -190,7 +201,10 @@ assert val_report.is_valid
 | Using `doc.paragraphs` and `doc.tables` separately to reconstruct order | `doc.paragraphs` and `doc.tables` are separate flat lists and lose interleaving | Use `doc.iter_inner_content()` (or `section.iter_inner_content()` / `cell.iter_inner_content()`) |
 | Checking `font.bold` expecting `True`/`False` | Tri-state OOXML property: `True`, `False`, or `None` (inherited from style) | Test explicitly (`is True`, `is False`, `is None`) |
 | Passing `width` and `height` together to `add_picture` | Distorts image aspect ratio unless the ratio matches the source image | Pass only `width=...` OR `height=...`, or use `fit_to_width=True` / `max_width=...` / `max_height=...` |
-| Calling `doc.add_table(...)` without a style | Default `Normal Table` has no visible borders | Pass `style="Table Grid"` (or a template table style) |
+| Calling `doc.add_table(...)` without a style | Default `Normal Table` has no visible borders | Pass `style="Table Grid"` or call `style_table(table, tokens=tokens)` |
+| Inserting bare `doc.add_page_break()` after dense content | If content already reaches the bottom margin, the break paragraph wraps onto a new page and breaks again, creating an **empty blank page** | Use `doc.add_heading("...", page_break_before=True)` or `doc.add_page_break(before=p)` |
+| Adding a right tab stop in a `Footer`/`Header` paragraph directly | `default.docx`'s `Footer`/`Header` style hardcodes `3.25"` center and `6.5"` right tabs, causing text collisions on wide/narrow margins | Call `p.add_right_tab_stop(section.content_width)` (clears inherited style tabs automatically) |
+| Deduplicating merged cells with `id(cell._tc)` inside a loop | Ephemeral `lxml` proxies are freed between iterations and Python reuses their `id()`, silently skipping cells | Iterate `for cell in row.unique_cells:` (or store `cell._tc` elements directly in a `set`) |
 
 ## Topic references
 

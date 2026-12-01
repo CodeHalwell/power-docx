@@ -775,3 +775,202 @@ def apply_tokens(
         updated.append("Code Char")
 
     return updated
+
+
+_CALLOUT_TONES: dict[str, tuple[RGBColor, RGBColor]] = {
+    "info": (RGBColor(0x1D, 0x4E, 0xD8), RGBColor(0xEF, 0xF6, 0xFF)),
+    "success": (RGBColor(0x0B, 0x7A, 0x57), RGBColor(0xEC, 0xFD, 0xF5)),
+    "warning": (RGBColor(0xB4, 0x53, 0x09), RGBColor(0xFF, 0xFB, 0xEB)),
+    "danger": (RGBColor(0xB9, 0x1C, 0x1C), RGBColor(0xFE, 0xF2, 0xF2)),
+}
+
+
+def set_table_cell_margins(
+    table: Table,
+    *,
+    top: int | Length | None = None,
+    bottom: int | Length | None = None,
+    left: int | Length | None = None,
+    right: int | Length | None = None,
+    all: int | Length | None = None,
+) -> Table:
+    """Set default cell padding on *table* via ``<w:tblCellMar>`` and return *table*."""
+    return table.set_cell_margins(top=top, bottom=bottom, left=left, right=right, all=all)
+
+
+def add_divider(
+    doc: DocumentObject,
+    *,
+    color: RGBColor | None = None,
+    tokens: DesignTokens | None = None,
+    thickness_pt: float = 0.75,
+    space_before: Length | None = None,
+    space_after: Length | None = None,
+) -> Paragraph:
+    """Append a crisp horizontal rule paragraph styled with a bottom border."""
+    rule_color = color
+    if rule_color is None and tokens is not None:
+        rule_color = _pick_color(tokens, "border", "lt2", "muted")
+    if rule_color is None:
+        rule_color = RGBColor(0xCB, 0xD2, 0xD9)
+
+    sz = max(2, round(thickness_pt * 8))
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(4) if space_before is None else space_before
+    p.paragraph_format.space_after = Pt(8) if space_after is None else space_after
+    set_paragraph_border(p, bottom=("single", sz, 4, rule_color))
+    return p
+
+
+def add_callout(
+    doc: DocumentObject,
+    text: str,
+    *,
+    title: str | None = None,
+    tone: str | None = None,
+    tokens: DesignTokens | None = None,
+    accent_color: RGBColor | None = None,
+    fill_color: RGBColor | None = None,
+    font_size: Length | None = None,
+) -> Paragraph:
+    """Append a shaded callout paragraph with a thick left accent border.
+
+    *tone* may be ``"info"``, ``"success"``, ``"warning"``, or ``"danger"``.
+    When *tone* is omitted, derives colors from *tokens* (or neutral blue defaults).
+    """
+    if tone is not None:
+        key = tone.strip().lower()
+        if key not in _CALLOUT_TONES:
+            raise ValueError(
+                f"unknown callout tone {tone!r}; choose from {sorted(_CALLOUT_TONES)}"
+            )
+        tone_accent, tone_fill = _CALLOUT_TONES[key]
+    else:
+        tone_accent = (
+            _pick_color(tokens, "primary", "accent") if tokens is not None else None
+        ) or RGBColor(0x1B, 0x36, 0x5D)
+        tone_fill = (
+            _pick_color(tokens, "surface", "lt2") if tokens is not None else None
+        ) or RGBColor(0xF1, 0xF5, 0xF9)
+
+    resolved_accent = tone_accent if accent_color is None else accent_color
+    resolved_fill = tone_fill if fill_color is None else fill_color
+    text_rgb = (
+        (_pick_color(tokens, "text", "neutral") if tokens is not None else None)
+        or RGBColor(0x1E, 0x29, 0x3B)
+    )
+    resolved_size = Pt(10) if font_size is None else font_size
+
+    p = doc.add_paragraph()
+    p.paragraph_format.left_indent = Inches(0.16)
+    p.paragraph_format.right_indent = Inches(0.12)
+    p.paragraph_format.space_before = Pt(6)
+    p.paragraph_format.space_after = Pt(8)
+    p.paragraph_format.keep_together = True
+    p.paragraph_format.widow_control = True
+    set_paragraph_shading(p, resolved_fill)
+    set_paragraph_border(p, left=("single", 24, 8, resolved_accent))
+
+    if title:
+        r_title = p.add_run(f"{title}: ")
+        r_title.bold = True
+        r_title.font.color.rgb = resolved_accent
+        r_title.font.size = resolved_size
+
+    r_body = p.add_run(text)
+    r_body.font.color.rgb = text_rgb
+    r_body.font.size = resolved_size
+    return p
+
+
+def style_table(
+    table: Table,
+    *,
+    tokens: DesignTokens | None = None,
+    header_fill: RGBColor | None = None,
+    header_text_color: RGBColor | None = None,
+    stripe_fill: RGBColor | None = None,
+    border_color: RGBColor | None = None,
+    header_rows: int = 1,
+    repeat_header: bool = True,
+    cant_split: bool = True,
+    cell_padding_v: Length = Pt(4),
+    cell_padding_h: Length = Pt(6),
+    compact_paragraphs: bool = True,
+) -> Table:
+    """Apply cohesive publication styling to *table* in one call and return *table*.
+
+    Sets crisp horizontal rules, table-wide cell margins (``<w:tblCellMar>``),
+    shaded bold header row(s), alternating zebra row striping, vertical
+    centering, repeating header flags, and ``cant_split`` on every row.
+    """
+    from power_docx.enum.table import WD_ALIGN_VERTICAL
+
+    resolved_header = (
+        header_fill
+        or (_pick_color(tokens, "primary") if tokens is not None else None)
+        or RGBColor(0x1B, 0x36, 0x5D)
+    )
+    resolved_header_text = (
+        header_text_color
+        or (_pick_color(tokens, "on_primary") if tokens is not None else None)
+        or RGBColor(0xFF, 0xFF, 0xFF)
+    )
+    resolved_stripe = (
+        stripe_fill
+        or (_pick_color(tokens, "surface", "lt2") if tokens is not None else None)
+        or RGBColor(0xF5, 0xF7, 0xFA)
+    )
+    resolved_border = (
+        border_color
+        or (_pick_color(tokens, "border", "lt2") if tokens is not None else None)
+        or RGBColor(0xCB, 0xD2, 0xD9)
+    )
+
+    set_table_borders(
+        table,
+        color=resolved_border,
+        outer_val="none",
+        top_val="single",
+        bottom_val="single",
+        inner_h_val="single",
+        inner_v_val="none",
+        sz=4,
+    )
+    table.set_cell_margins(
+        top=cell_padding_v,
+        bottom=cell_padding_v,
+        left=cell_padding_h,
+        right=cell_padding_h,
+    )
+
+    for row_idx, row in enumerate(table.rows):
+        if cant_split:
+            row.cant_split = True
+        is_hdr = row_idx < header_rows
+        if is_hdr and repeat_header:
+            row.is_header = True
+        is_zebra = (not is_hdr) and ((row_idx - header_rows) % 2 == 1)
+
+        seen_tcs: set[Any] = set()
+        for cell in row.cells:
+            tc = cell._tc  # pyright: ignore[reportPrivateUsage]
+            if tc in seen_tcs:
+                continue
+            seen_tcs.add(tc)
+            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            if compact_paragraphs:
+                for p in cell.paragraphs:
+                    p.paragraph_format.space_before = Pt(1)
+                    p.paragraph_format.space_after = Pt(1)
+            if is_hdr:
+                set_cell_shading(cell, resolved_header)
+                for p in cell.paragraphs:
+                    for run in p.runs:
+                        run.bold = True
+                        run.font.color.rgb = resolved_header_text
+            elif is_zebra:
+                set_cell_shading(cell, resolved_stripe)
+
+    return table
+

@@ -229,6 +229,73 @@ class Table(StoryChild):
         self.width = Emu(sum(int(w) for w in emu_widths))
         return self
 
+    def set_cell_margins(
+        self,
+        *,
+        top: int | Length | None = None,
+        bottom: int | Length | None = None,
+        left: int | Length | None = None,
+        right: int | Length | None = None,
+        all: int | Length | None = None,
+    ) -> Table:
+        """Set default table-wide cell padding via ``<w:tblCellMar>`` and return ``self``.
+
+        Pass *all* to apply a uniform margin to all four sides, or pass individual
+        *top*, *bottom*, *left*, and *right* lengths (e.g. ``Pt(4)`` / ``Pt(6)``).
+        Individual side arguments override *all*. Values are stored in integer twips
+        (``w:type="dxa"``) in exact ECMA-376 child sequence.
+        """
+        from power_docx.oxml.ns import qn
+        from power_docx.oxml.parser import OxmlElement
+
+        resolved_top = top if top is not None else all
+        resolved_left = left if left is not None else all
+        resolved_bottom = bottom if bottom is not None else all
+        resolved_right = right if right is not None else all
+        if (
+            resolved_top is None
+            and resolved_left is None
+            and resolved_bottom is None
+            and resolved_right is None
+        ):
+            raise ValueError("specify at least one of top, bottom, left, right, or all")
+
+        tblPr = self._tbl.tblPr
+        existing = tblPr.find(qn("w:tblCellMar"))
+        if existing is not None:
+            tblPr.remove(existing)
+
+        mar = OxmlElement("w:tblCellMar")
+        for side, val in (
+            ("top", resolved_top),
+            ("left", resolved_left),
+            ("bottom", resolved_bottom),
+            ("right", resolved_right),
+        ):
+            if val is None:
+                continue
+            emu_val = int(val)
+            if emu_val < 0:
+                raise ValueError(f"cell margin {side!r} must be >= 0; got {val!r}")
+            twips = round(emu_val / 635)
+            el = OxmlElement(f"w:{side}")
+            el.set(qn("w:w"), str(twips))
+            el.set(qn("w:type"), "dxa")
+            mar.append(el)
+
+        # Insert <w:tblCellMar> in exact ECMA-376 CT_TblPrBase sequence (before tblLook)
+        after_tags = {"tblLook", "tblCaption", "tblDescription", "tblPrChange"}
+        inserted = False
+        for child in list(tblPr):
+            local = str(child.tag).rsplit("}", 1)[-1]
+            if local in after_tags:
+                child.addprevious(mar)
+                inserted = True
+                break
+        if not inserted:
+            tblPr.append(mar)
+        return self
+
     @property
     def table_direction(self) -> WD_TABLE_DIRECTION | None:
         """Member of :ref:`WdTableDirection` indicating cell-ordering direction.
@@ -544,6 +611,24 @@ class _Row(Parented):
                 yield from iter_tc_cells(tc)
 
         return tuple(_iter_row_cells())
+
+    @property
+    def unique_cells(self) -> tuple[_Cell, ...]:
+        """Sequence of distinct |_Cell| objects in this row, deduplicating merged spans.
+
+        Holds strong references to each underlying ``<w:tc>`` element so merged cells
+        spanning multiple columns are yielded once without risking ``id()`` reuse on
+        ephemeral lxml element proxies.
+        """
+        seen: set[CT_Tc] = set()
+        unique: list[_Cell] = []
+        for cell in self.cells:
+            tc = cell._tc  # pyright: ignore[reportPrivateUsage]
+            if tc in seen:
+                continue
+            seen.add(tc)
+            unique.append(cell)
+        return tuple(unique)
 
     @property
     def grid_cols_after(self) -> int:

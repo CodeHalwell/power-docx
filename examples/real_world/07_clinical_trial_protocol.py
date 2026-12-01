@@ -1,4 +1,4 @@
-"""07 — Clinical Trial Protocol (A4 + gutter, header table, merged SoA matrix, lint_on_save)."""
+"""07 — Clinical Trial Protocol (2-page A4 + gutter, running header table, merged SoA matrix)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ import io
 from _brands import CLINICAL_TEAL
 from _common import (
     add_callout_box,
+    add_footer_with_page_numbers,
+    add_styled_table,
     ensure_repo_on_path,
     finalize_and_validate,
     make_architecture_diagram_png,
@@ -43,26 +45,33 @@ def build() -> DocumentObject:
     border = pick_rgb(CLINICAL_TEAL, "border", fallback=RGBColor(0x99, 0xF6, 0xE4))
 
     section.different_first_page_header_footer = True
-    # Running header table (width required by _Header.add_table)
-    for hdr_slot in (section.header, section.even_page_header):
+    # Running header table (width required by _Header.add_table) visible on Page 2+
+    for is_even, hdr_slot in ((False, section.header), (True, section.even_page_header)):
         hdr_slot.paragraphs[0].text = ""
         htbl = hdr_slot.add_table(rows=1, cols=3, width=section.content_width)
-        htbl.fit_to_width(section.content_width, ratios=[1.4, 2.0, 1.0])
-        set_table_borders(htbl, color=border, outer_val="none", bottom_val="single", sz=4)
+        htbl.fit_to_width(section.content_width, ratios=[1.4, 2.0, 1.1])
+        set_table_borders(htbl, color=border, outer_val="none", bottom_val="single", sz=6)
+        htbl.set_cell_margins(top=Pt(2), bottom=Pt(4), left=Pt(2), right=Pt(2))
         htbl.cell(0, 0).text = "Protocol: CT-2026-091"
-        htbl.cell(0, 1).text = "Phase II Cardiopulmonary Study"
+        htbl.cell(0, 1).text = (
+            "ICH E6 (R3) Clinical Study Protocol" if is_even else "Phase II Cardiopulmonary Study"
+        )
         htbl.cell(0, 2).text = "Version 2.1 (Final)"
+        htbl.cell(0, 1).paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
         htbl.cell(0, 2).paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
         for c in htbl.rows[0].cells:
+            c.paragraphs[0].paragraph_format.space_before = Pt(0)
+            c.paragraphs[0].paragraph_format.space_after = Pt(0)
             for r in c.paragraphs[0].runs:
                 r.font.size = Pt(8.5)
+                r.font.color.rgb = primary
 
-    section.footer.paragraphs[
-        0
-    ].text = "CONFIDENTIAL — Regulated Clinical Study Protocol (ICH E6 R3)"
-    section.even_page_footer.paragraphs[
-        0
-    ].text = "CONFIDENTIAL — Regulated Clinical Study Protocol (ICH E6 R3)"
+    add_footer_with_page_numbers(
+        section,
+        "CONFIDENTIAL — Regulated Clinical Study Protocol (ICH E6 R3)",
+        tokens=CLINICAL_TEAL,
+        even_page=True,
+    )
 
     doc.add_heading("CLINICAL STUDY PROTOCOL CT-2026-091", level=0)
     doc.add_paragraph(
@@ -79,15 +88,22 @@ def build() -> DocumentObject:
         tokens=CLINICAL_TEAL,
     )
 
-    doc.add_heading("1. Study Synopsis", level=1, keep_with_next=True)
-    doc.add_paragraph(
-        "This multicenter study enrolls 180 participants across 18 sites in Europe and "
-        "North America over a 24-week blinded treatment period followed by a 4-week safety "
-        "follow-up.",
-        style="Body",
+    doc.add_heading("1. Study Synopsis & Protocol Metadata", level=1, keep_with_next=True)
+    add_styled_table(
+        doc,
+        headers=("Protocol Attribute", "Specification"),
+        rows=[
+            ("Protocol Identifier", "CT-2026-091 / EudraCT 2026-004182-19"),
+            ("Sponsor & Phase", "Helix Biopharma AG — Phase II Multicenter (18 sites)"),
+            ("Target Enrollment", "N = 180 adults (1:1:1 across 25mg, 50mg, Placebo)"),
+            ("Primary Endpoint", "Change from baseline in NT-proBNP at Week 24"),
+            ("Treatment & Follow-Up", "24-week double-blind treatment + 4-week safety follow-up"),
+        ],
+        tokens=CLINICAL_TEAL,
+        col_ratios=[1.6, 3.4],
     )
 
-    # Complex Schedule of Assessments (SoA) with merged multi-level headers
+    # Complex Schedule of Assessments (SoA) with merged multi-level headers + cell padding
     doc.add_heading("2. Schedule of Assessments (SoA)", level=1, keep_with_next=True)
     soa = doc.add_table(
         rows=7,
@@ -99,6 +115,7 @@ def build() -> DocumentObject:
     set_table_borders(
         soa, color=border, outer_val="single", inner_h_val="single", inner_v_val="single", sz=4
     )
+    soa.set_cell_margins(top=Pt(3.5), bottom=Pt(3.5), left=Pt(5), right=Pt(5))
     soa.rows[0].is_header = True
     soa.rows[1].is_header = True
     for row in soa.rows:
@@ -115,12 +132,15 @@ def build() -> DocumentObject:
         soa.cell(1, idx).text = lbl
 
     for r_i in (0, 1):
-        for c_i in range(7):
-            c = soa.rows[r_i].cells[c_i]
+        for idx_c, c in enumerate(soa.rows[r_i].unique_cells):
             set_cell_shading(c, primary)
             c.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
             for p_c in c.paragraphs:
-                p_c.alignment = WD_ALIGN_PARAGRAPH.CENTER if c_i > 0 else WD_ALIGN_PARAGRAPH.LEFT
+                p_c.paragraph_format.space_before = Pt(1)
+                p_c.paragraph_format.space_after = Pt(1)
+                p_c.alignment = (
+                    WD_ALIGN_PARAGRAPH.LEFT if idx_c == 0 else WD_ALIGN_PARAGRAPH.CENTER
+                )
                 for run in p_c.runs:
                     run.bold = True
                     run.font.size = Pt(8.5)
@@ -140,6 +160,8 @@ def build() -> DocumentObject:
                 set_cell_shading(c, surface)
             c.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
             p_c = c.paragraphs[0]
+            p_c.paragraph_format.space_before = Pt(1)
+            p_c.paragraph_format.space_after = Pt(1)
             p_c.alignment = WD_ALIGN_PARAGRAPH.CENTER if c_idx > 0 else WD_ALIGN_PARAGRAPH.LEFT
             r_c = p_c.add_run(val)
             r_c.font.size = Pt(8.5)
@@ -147,20 +169,57 @@ def build() -> DocumentObject:
                 r_c.bold = True
                 r_c.font.color.rgb = primary
 
+    # Page 2: Showcases the custom 3-column running header table + Eligibility + SAE Workflow!
+    doc.add_page_break()
+    doc.add_heading("3. Eligibility Criteria (Inclusion & Exclusion)", level=1, keep_with_next=True)
+    doc.add_heading("3.1 Key Inclusion Criteria", level=2, keep_with_next=True)
+    doc.add_numbered_list(
+        [
+            "Adults aged 18–75 years providing written informed consent prior to screening.",
+            "Confirmed NYHA Class II–III cardiopulmonary status with NT-proBNP >= 400 pg/mL.",
+            "Stable background guideline-directed therapy for at least 30 days prior to Day 1.",
+        ]
+    )
+    doc.add_heading("3.2 Key Exclusion Criteria", level=2, keep_with_next=True)
+    doc.add_numbered_list(
+        [
+            "eGFR < 30 mL/min/1.73m2 or severe hepatic impairment (Child-Pugh Class C).",
+            "Acute coronary syndrome, stroke, or major surgery within 90 days of screening.",
+            "Concurrent enrollment in another interventional clinical investigation.",
+        ]
+    )
+
     doc.add_heading(
-        "3. Serious Adverse Event (SAE) Escalation Workflow", level=1, keep_with_next=True
+        "4. Serious Adverse Event (SAE) Escalation Workflow", level=1, keep_with_next=True
     )
     flow_png = make_architecture_diagram_png(
-        ["Site Detection", "24h EDC Entry", "Medical Monitor", "DSMB Review", "Reg Reporting"],
+        [
+            ("Site Detection", "Investigator\nassessment"),
+            ("24h EDC Entry", "Mandatory eCRF\nSAE logging"),
+            ("Medical Monitor", "Causality &\nSUSAR triage"),
+            ("DSMB Review", "Unblinded\nsafety charter"),
+            ("Reg Reporting", "FDA / EMA\n7d-15d filing"),
+        ],
         tokens=CLINICAL_TEAL,
-        width=1040,
-        height=260,
+        title="Mandatory 24-Hour Pharmacovigilance Escalation Pathway",
+        width=1120,
+        height=280,
     )
     doc.add_picture(io.BytesIO(flow_png), fit_to_width=True, max_height=Inches(2.0))
     cap = doc.add_paragraph(
-        "Figure 1: Mandatory 24-hour pharmacovigilance escalation pathway.", style="Caption"
+        "Figure 1: Mandatory 24-hour pharmacovigilance escalation pathway (ICH E2A / E6 R3).",
+        style="Caption",
     )
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    add_callout_box(
+        doc,
+        "Data Safety Monitoring Board (DSMB)",
+        "An independent three-member DSMB reviews cumulative unblinded safety listings after "
+        "60 and 120 randomized participants complete Week 12, with authority to pause dosing.",
+        tokens=CLINICAL_TEAL,
+        tone="warning",
+    )
 
     doc.lint_on_save = "raise"
     return finalize_and_validate(doc)

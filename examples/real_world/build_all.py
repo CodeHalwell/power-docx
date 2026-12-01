@@ -1,8 +1,8 @@
-"""Build and verify all 10 real-world showcase documents in examples/real_world/.
+"""Build and verify all 30 real-world showcase documents in examples/real_world/.
 
 Run::
 
-    python examples/real_world/build_all.py                # build + validate all 10
+    python examples/real_world/build_all.py                # build + validate all 30
     python examples/real_world/build_all.py 01 06          # build selected prefixes
     python examples/real_world/build_all.py --review       # also emit review bundles
     python examples/real_world/build_all.py --verify-only  # build in temp dir only
@@ -112,7 +112,7 @@ def build_all(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Build and validate the 10-document power-docx real-world showcase bank."
+        description="Build and validate the 30-document power-docx real-world showcase bank."
     )
     parser.add_argument("filters", nargs="*", help="Optional prefix filters (e.g. 01 06)")
     parser.add_argument(

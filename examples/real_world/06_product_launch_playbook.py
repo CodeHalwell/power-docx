@@ -1,4 +1,4 @@
-"""06 — Product Launch Playbook (100% declarative compose.from_spec + safe=True + {{vars}})."""
+"""06 — Product Launch Playbook (100% declarative compose.from_spec + styled tables + callouts)."""
 
 from __future__ import annotations
 
@@ -23,10 +23,16 @@ def build() -> DocumentObject:
     with tempfile.TemporaryDirectory(prefix="power_docx_launch_") as td:
         work = Path(td)
         banner_bytes = make_architecture_diagram_png(
-            ["Preview Beta", "Partner Enablement", "GA Launch Day", "Enterprise Expansion"],
+            [
+                ("Preview Beta", "30 design partners\nTelemetry active"),
+                ("Partner Enablement", "Starter pack & SE\ncertification labs"),
+                ("GA Launch Day", "Global press release\n& live webinar"),
+                ("Enterprise Scale", "Dedicated SSO & CI\ncompliance gates"),
+            ],
             tokens=LAUNCH_COBALT,
-            width=1100,
-            height=280,
+            title="Atlas DocEngine v2.8 — Global Launch Sequence",
+            width=1120,
+            height=290,
         )
         (work / "launch_roadmap.png").write_bytes(banner_bytes)
 
@@ -43,38 +49,43 @@ def build() -> DocumentObject:
                         "palette.primary": "#1D4ED8",
                         "palette.secondary": "#0F766E",
                         "palette.accent": "#0284C7",
+                        "typography.title.size": "21pt",
+                        "typography.heading_1.size": "14pt",
+                        "typography.heading_1.space_before": "10pt",
+                        "typography.heading_1.space_after": "4pt",
+                        "typography.body.size": "9.5pt",
+                        "typography.body.space_after": "4pt",
                     },
-                },
-                "styles": {
-                    "FieldTip": {
-                        "base_style": "Normal",
-                        "size": "10pt",
-                        "italic": True,
-                        "color": "#0F766E",
-                        "space_before": "4pt",
-                        "space_after": "8pt",
-                    }
                 },
                 "pagination_defaults": True,
                 "lint": "raise",
                 "sections": [
                     {
-                        "page_setup": {"page_size": "letter", "margins": "0.95in"},
+                        "page_setup": {"page_size": "letter", "margins": "0.75in"},
                         "different_first_page_header_footer": True,
                         "header": {
                             "text": "{{product}} {{version}} — Field Launch Playbook",
                             "alignment": "right",
                         },
-                        "footer": {"text": "Confidential — Sales & Partner Enablement"},
+                        "first_page_footer": {
+                            "text": "Confidential — Sales & Partner Enablement",
+                            "page_numbers": True,
+                        },
+                        "footer": {
+                            "text": "Confidential — Sales & Partner Enablement",
+                            "page_numbers": True,
+                        },
                         "blocks": [
                             {"type": "heading", "level": 0, "text": "{{product}} {{version}}"},
                             {
                                 "type": "paragraph",
                                 "style": "Subtitle",
+                                "space_after": "4pt",
                                 "text": (
                                     "Tier-1 Global Go-To-Market Playbook — Launch Date: {{date}}"
                                 ),
                             },
+                            {"type": "divider", "thickness_pt": 1.0, "space_after": "4pt"},
                             {
                                 "type": "heading",
                                 "level": 1,
@@ -96,20 +107,26 @@ def build() -> DocumentObject:
                                             "initials": "PM",
                                         },
                                     },
-                                    " and built-in ISO/IEC 29500 XSD validation.",
+                                    " and built-in ISO/IEC 29500 XSD validation. Full assets live "
+                                    "in the ",
+                                    {
+                                        "text": "GTM Launch Portal",
+                                        "url": "https://gtm.atlas-docengine.example/v2.8",
+                                        "bold": True,
+                                    },
+                                    ".",
                                 ],
                             },
                             {
-                                "type": "paragraph",
-                                "style": "Quote",
-                                "text": "One declarative spec produces board-ready Word reports, "
-                                "visual review bundles, and CI quality gates in seconds.",
-                            },
-                            {
-                                "type": "paragraph",
-                                "style": "FieldTip",
-                                "text": "Field Tip: Lead customer demos with the 30-second YAML "
-                                "spec → validated .docx workflow before diving into low-level XML.",
+                                "type": "callout",
+                                "title": "Field Demo Hook",
+                                "tone": "info",
+                                "font_size": "9.5pt",
+                                "text": (
+                                    "Lead customer demos with the 30-second YAML spec -> validated "
+                                    ".docx -> visual review contact sheet workflow before diving "
+                                    "into OOXML internals."
+                                ),
                             },
                             {
                                 "type": "heading",
@@ -120,12 +137,13 @@ def build() -> DocumentObject:
                                 "type": "image",
                                 "path": "launch_roadmap.png",
                                 "fit_to_width": True,
-                                "max_height": "2.2in",
+                                "max_height": "1.85in",
+                                "alignment": "center",
                                 "caption": "Figure 1: Four-stage global launch sequence.",
                             },
                             {
                                 "type": "table",
-                                "style": "Table Grid",
+                                "styled": True,
                                 "headers": ["Workstream", "Deliverable", "Owner", "Target"],
                                 "rows": [
                                     [
@@ -155,9 +173,9 @@ def build() -> DocumentObject:
                                         "{{date}}",
                                     ],
                                 ],
-                                "col_ratios": [1.2, 2.4, 1.3, 0.9],
-                                "repeat_header": True,
-                                "cant_split": True,
+                                "col_ratios": [1.1, 2.6, 1.2, 0.9],
+                                "col_alignments": ["left", "left", "left", "right"],
+                                "cell_padding": {"x": "5pt", "y": "3pt"},
                             },
                             {
                                 "type": "heading",
@@ -173,16 +191,10 @@ def build() -> DocumentObject:
                                         "text": "Run automated verification on every customer POC:",
                                         "items": [
                                             "Execute power-docx lint --format sarif.",
-                                            (
-                                                "Generate visual sign-off folder via "
-                                                "power-docx review."
-                                            ),
+                                            "Generate visual sign-off via power-docx review.",
                                         ],
                                     },
-                                    (
-                                        "Capture win stories in the GTM knowledge base "
-                                        "within 48 hours."
-                                    ),
+                                    "Capture win stories in the GTM wiki within 48 hours.",
                                 ],
                             },
                             {
@@ -199,7 +211,7 @@ def build() -> DocumentObject:
                         "page_setup": {
                             "page_size": "letter",
                             "orientation": "landscape",
-                            "margins": "0.85in",
+                            "margins": "0.8in",
                         },
                         "link_headers_and_footers": False,
                         "header": {
@@ -207,17 +219,27 @@ def build() -> DocumentObject:
                             "alignment": "right",
                         },
                         "footer": {
-                            "text": "Internal Sales Use Only — Do Not Distribute Externally"
+                            "text": "Internal Sales Use Only — Do Not Distribute Externally",
+                            "page_numbers": True,
                         },
                         "blocks": [
                             {
                                 "type": "heading",
                                 "level": 1,
-                                "text": "Appendix: Competitive Capability Matrix",
+                                "text": "Appendix: Competitive Capability Battlecard",
+                            },
+                            {
+                                "type": "paragraph",
+                                "style": "Body",
+                                "text": (
+                                    "Use this matrix during technical discovery to contrast "
+                                    "{{product}} {{version}} against legacy XML wrappers and "
+                                    "manual document assembly workflows."
+                                ),
                             },
                             {
                                 "type": "table",
-                                "style": "Table Grid",
+                                "styled": True,
                                 "headers": [
                                     "Capability",
                                     "{{product}} {{version}}",
@@ -254,10 +276,41 @@ def build() -> DocumentObject:
                                         "Manual PDF",
                                         "Automated QA sign-off",
                                     ],
+                                    [
+                                        "Design Tokens & Theme",
+                                        "theme1.xml + 1-call styles",
+                                        "Raw XML hacks",
+                                        "Inconsistent",
+                                        "Guaranteed brand fidelity",
+                                    ],
                                 ],
                                 "col_ratios": [1.5, 1.6, 1.2, 1.3, 1.8],
-                                "repeat_header": True,
-                                "cant_split": True,
+                                "cell_padding": {"x": "6pt", "y": "4pt"},
+                            },
+                            {
+                                "type": "heading",
+                                "level": 2,
+                                "text": "Top Discovery Objections & Responses",
+                            },
+                            {
+                                "type": "callout",
+                                "title": "Objection — 'Can we keep our existing Word templates?'",
+                                "tone": "success",
+                                "text": (
+                                    "Yes. Pass template: 'corporate_letterhead.docx' in any "
+                                    "JSON/YAML spec to preserve corporate macros, headers, and "
+                                    "brand styles while automating tables, charts, and XSD checks."
+                                ),
+                            },
+                            {
+                                "type": "callout",
+                                "title": "Objection — 'Does validation require internet access?'",
+                                "tone": "info",
+                                "text": (
+                                    "No. All 30 ECMA-376 WML, DrawingML, and OPC XSD schemas ship "
+                                    "offline inside the wheel—ideal for air-gapped financial and "
+                                    "healthcare environments."
+                                ),
                             },
                         ],
                     },

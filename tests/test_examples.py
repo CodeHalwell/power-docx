@@ -76,7 +76,9 @@ class DescribeStressTestSuite:
 
 
 class DescribeRealWorldShowcaseBank:
-    def it_builds_and_validates_all_ten_real_world_showcase_documents(self, tmp_path: Path) -> None:
+    def it_builds_and_validates_all_thirty_real_world_showcase_documents(
+        self, tmp_path: Path
+    ) -> None:
         builder_path = REPO_ROOT / "examples" / "real_world" / "build_all.py"
         spec = importlib.util.spec_from_file_location("real_world_build_all", builder_path)
         assert spec is not None
@@ -86,7 +88,7 @@ class DescribeRealWorldShowcaseBank:
         spec.loader.exec_module(mod)
 
         records = mod.build_all(out_dir=tmp_path, emit_review=False)
-        assert len(records) == 10
+        assert len(records) == 30
         for rec in records:
             assert rec.valid, f"{rec.name} failed validation"
             assert rec.schema_violations == 0, f"{rec.name} had XSD violations"
@@ -96,10 +98,10 @@ class DescribeRealWorldShowcaseBank:
             assert rec.output_path.stat().st_size > 0
 
         # Confirm the bank collectively exercises multi-section, tables, images, and comments
-        assert sum(r.sections for r in records) >= 14
-        assert sum(r.tables for r in records) >= 18
-        assert sum(r.images for r in records) >= 6
-        assert sum(r.comments for r in records) >= 4
+        assert sum(r.sections for r in records) >= 45
+        assert sum(r.tables for r in records) >= 75
+        assert sum(r.images for r in records) >= 30
+        assert sum(r.comments for r in records) >= 14
 
 
 class DescribeDocsAndSkillSync:

@@ -1,4 +1,4 @@
-"""05 — Technical Research Whitepaper (article recipe, continuous section, line chart, metrics)."""
+"""05 — Technical Research Whitepaper (article recipe, continuous section, labeled chart)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import io
 from _brands import RESEARCH_BURGUNDY
 from _common import (
     add_callout_box,
+    add_footer_with_page_numbers,
     add_styled_table,
     ensure_repo_on_path,
     finalize_and_validate,
@@ -57,6 +58,12 @@ def build() -> DocumentObject:
         page_size=PageSize.LETTER,
     )
 
+    add_footer_with_page_numbers(
+        doc.sections[0],
+        "Rostova & Chen (2026) — Page-Aware Programmatic OOXML Authoring",
+        tokens=RESEARCH_BURGUNDY,
+    )
+
     # Insert a continuous section break before the empirical evaluation
     cont = doc.add_continuous_section(link_headers_and_footers=True)
     assert cont.content_width == doc.sections[0].content_width
@@ -74,11 +81,16 @@ def build() -> DocumentObject:
         series_a=[18.2, 14.5, 11.4, 6.2, 1.8, 0.4, 0.0],
         series_b=[42.0, 58.0, 74.5, 88.0, 95.2, 99.1, 100.0],
         tokens=RESEARCH_BURGUNDY,
+        x_labels=["Baseline", "Ph 2", "Ph 3", "Ph 4", "Ph 6", "Ph 7", "Ph 8"],
+        label_a="Defect Rate (%)",
+        label_b="Gate Pass Rate (%)",
+        title="Automated Quality Gate Pass Rate vs. Layout Defect Rate",
+        y_unit="Percentage (%)",
     )
-    doc.add_picture(io.BytesIO(chart), fit_to_width=True, max_height=Inches(2.5))
+    doc.add_picture(io.BytesIO(chart), fit_to_width=True, max_height=Inches(2.55))
     cap = doc.add_paragraph(
         "Figure 1: Defect rate decline (burgundy) vs. automated gate pass rate (blue) "
-        "across phases.",
+        "across architecture phases.",
         style="Caption",
     )
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -96,6 +108,7 @@ def build() -> DocumentObject:
         tokens=RESEARCH_BURGUNDY,
         col_ratios=[2.8, 1.2, 1.3, 1.2],
         right_align_cols={1, 2, 3},
+        bold_last_row=True,
     )
 
     # Demonstrate pre-save measurement & page budget verification
@@ -112,13 +125,27 @@ def build() -> DocumentObject:
     assert sample_p.estimate_lines(warn=False).line_count >= 1
 
     doc.add_heading("References", level=1, keep_with_next=True)
-    for ref in (
-        "[1] ISO/IEC 29500-1:2016 — Information technology — Document description and "
-        "processing languages — Office Open XML File Formats — Part 1: Fundamentals.",
-        "[2] ISO/IEC 29500-3:2015 — Markup Compatibility and Extensibility (MCE).",
-        "[3] Unicode Consortium — UAX #14: Unicode Line Breaking Algorithm.",
-    ):
-        p_ref = doc.add_paragraph(ref, style="Body")
+    refs = [
+        (
+            "[1] ISO/IEC 29500-1:2016 — Information technology — Office Open XML File Formats — "
+            "Part 1: Fundamentals. ",
+            "https://www.iso.org/standard/71691.html",
+            "iso.org/standard/71691",
+        ),
+        (
+            "[2] ISO/IEC 29500-3:2015 — Markup Compatibility and Extensibility (MCE). ",
+            "https://www.iso.org/standard/65466.html",
+            "iso.org/standard/65466",
+        ),
+        (
+            "[3] Unicode Consortium — UAX #14: Unicode Line Breaking Algorithm. ",
+            "https://www.unicode.org/reports/tr14/",
+            "unicode.org/reports/tr14",
+        ),
+    ]
+    for citation, url, link_lbl in refs:
+        p_ref = doc.add_paragraph(citation, style="Body")
+        p_ref.add_hyperlink(url, link_lbl)
         p_ref.paragraph_format.left_indent = Inches(0.35)
         p_ref.paragraph_format.first_line_indent = Inches(-0.35)
 

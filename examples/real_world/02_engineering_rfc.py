@@ -1,4 +1,4 @@
-"""02 — Engineering RFC (seed harmony tokens, architecture diagram, merged matrix, Code Char)."""
+"""02 — Engineering RFC (seed harmony tokens, labeled architecture diagram, merged matrix)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import io
 from _brands import ENGINEERING_RFC
 from _common import (
     add_callout_box,
+    add_footer_with_page_numbers,
     add_styled_table,
     ensure_repo_on_path,
     finalize_and_validate,
@@ -36,13 +37,17 @@ def build() -> DocumentObject:
     doc.core_properties.subject = "Architecture Decision Record"
 
     section = doc.sections[0]
-    section.set_page_size(PageSize.LETTER).set_margins(all=Inches(0.95))
+    section.set_page_size(PageSize.LETTER).set_margins(all=Inches(0.9))
     ENGINEERING_RFC.apply_to(doc)
 
     section.different_first_page_header_footer = True
     section.header.paragraphs[0].text = "RFC-042 — Event-Sourced Document Render Pipeline"
     section.header.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    section.footer.paragraphs[0].text = "Status: Approved for Implementation | Internal RFC"
+    add_footer_with_page_numbers(
+        section,
+        "Status: Approved for Implementation | Internal Architecture RFC",
+        tokens=ENGINEERING_RFC,
+    )
 
     primary = pick_rgb(ENGINEERING_RFC, "primary", fallback=RGBColor(0x25, 0x63, 0xEB))
     surface = pick_rgb(ENGINEERING_RFC, "surface", fallback=RGBColor(0xF1, 0xF5, 0xF9))
@@ -71,7 +76,9 @@ def build() -> DocumentObject:
     p.add_run(" on the HTTP request thread. Under burst load, worker memory spikes above ")
     r_mem = p.add_run("14 GB RSS")
     r_mem.bold = True
-    p.add_run(" and timeouts cascade into upstream clients.")
+    p.add_run(" and timeouts cascade into upstream clients (see ")
+    p.add_hyperlink("https://internal.example/postmortems/INC-2026-1127", "INC-2026-1127")
+    p.add_run(").")
     doc.add_comment(
         r_mem,
         text=(
@@ -83,8 +90,15 @@ def build() -> DocumentObject:
 
     doc.add_heading("2. Proposed Architecture", level=1, keep_with_next=True)
     diagram = make_architecture_diagram_png(
-        ["Spec Ingest", "power-docx Build", "XSD Gate", "Render Pool", "CDN Artifact"],
+        [
+            ("Spec Ingest", "JSON / YAML + SHA-256 key"),
+            ("power-docx Build", "Pure Python OOXML compile"),
+            ("XSD Gate", "Offline ECMA-376 check"),
+            ("Render Pool", "Sandboxed headless soffice"),
+            ("CDN Artifact", "Immutable PDF & PNG cache"),
+        ],
         tokens=ENGINEERING_RFC,
+        title="Asynchronous Document Compilation & Visual Review Pipeline",
     )
     doc.add_picture(io.BytesIO(diagram), fit_to_width=True, max_height=Inches(2.1))
     cap = doc.add_paragraph(
@@ -101,7 +115,7 @@ def build() -> DocumentObject:
         style="Code",
     )
 
-    # Alternatives comparison table with merged group header cells
+    # Alternatives comparison table with merged group header cells + proper cell padding
     doc.add_heading("4. Alternatives Considered", level=1, keep_with_next=True)
     tbl = doc.add_table(
         rows=5,
@@ -113,12 +127,12 @@ def build() -> DocumentObject:
     set_table_borders(
         tbl, color=border, outer_val="single", inner_h_val="single", inner_v_val="single", sz=4
     )
+    tbl.set_cell_margins(top=Pt(4), bottom=Pt(4), left=Pt(6), right=Pt(6))
     tbl.rows[0].is_header = True
     tbl.rows[1].is_header = True
     for row in tbl.rows:
         row.cant_split = True
 
-    # Row 0: merged top-level groups
     tbl.cell(0, 0).merge(tbl.cell(1, 0))
     tbl.cell(0, 0).text = "Architecture Option"
     perf_hdr = tbl.cell(0, 1).merge(tbl.cell(0, 2))
@@ -131,11 +145,12 @@ def build() -> DocumentObject:
     tbl.cell(1, 4).text = "Decision"
 
     for r_i in (0, 1):
-        for c_i in range(5):
-            cell = tbl.rows[r_i].cells[c_i]
+        for cell in tbl.rows[r_i].unique_cells:
             set_cell_shading(cell, primary)
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
             for p_cell in cell.paragraphs:
+                p_cell.paragraph_format.space_before = Pt(1)
+                p_cell.paragraph_format.space_after = Pt(1)
                 p_cell.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 for run in p_cell.runs:
                     run.bold = True
@@ -154,6 +169,8 @@ def build() -> DocumentObject:
                 set_cell_shading(cell, surface)
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
             p_cell = cell.paragraphs[0]
+            p_cell.paragraph_format.space_before = Pt(1)
+            p_cell.paragraph_format.space_after = Pt(1)
             p_cell.text = val
             for run in p_cell.runs:
                 run.font.size = Pt(9)
@@ -173,6 +190,29 @@ def build() -> DocumentObject:
         tokens=ENGINEERING_RFC,
         col_ratios=[1.0, 3.0, 1.1, 1.1],
         status_col=3,
+    )
+
+    doc.add_heading("6. Security, Failure Modes & Testing Strategy", level=1, keep_with_next=True)
+    doc.add_numbered_list(
+        [
+            "Deterministic idempotency: identical (spec_hash, vars_hash, version) keys "
+            "short-circuit at the CDN cache layer without launching a worker container.",
+            "Hardened sandbox: every LibreOffice child runs with a fresh read-only profile, "
+            "DisableMacrosExecution=true, zero outbound network egress, and a 30s cgroup timeout.",
+            "Dead-letter diagnostics: malformed XML or XSD failures never reach LibreOffice; "
+            "the worker persists lint.sarif and validation.json to S3 for instant triage.",
+            "Load verification: replay 5,000 anonymized Q3 close specs at 3x peak concurrency "
+            "before Phase 3 production cutover.",
+        ]
+    )
+
+    add_callout_box(
+        doc,
+        "Observability SLOs",
+        "Primary SLO targets: 99.95% job completion under 2.5s p99, <0.05% dead-letter rate, "
+        "and zero worker OOM kills across 30-day rolling windows.",
+        tokens=ENGINEERING_RFC,
+        tone="info",
     )
 
     return finalize_and_validate(doc)

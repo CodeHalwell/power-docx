@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import logging
-from typing import IO, TYPE_CHECKING, Iterator, List, Literal, Sequence
+from typing import IO, TYPE_CHECKING, Any, Iterator, List, Literal, Sequence
 
 from power_docx.blkcntnr import BlockItemContainer
 from power_docx.enum.section import WD_ORIENT, WD_SECTION
@@ -285,7 +285,10 @@ class Document(ElementProxy):
         elif orientation is not None:
             section.set_orientation(orientation)
         if not link_headers_and_footers:
-            section.unlink_headers_and_footers()
+            section.unlink_headers_and_footers(
+                include_first_page=bool(section.different_first_page_header_footer),
+                include_even_page=bool(self.settings.odd_and_even_pages_header_footer),
+            )
         return section
 
     def add_table(
@@ -641,6 +644,89 @@ class Document(ElementProxy):
     def get_or_add_theme(self) -> Theme:
         """Return this document's |Theme|, creating a default ``theme1.xml`` if absent."""
         return self._part.get_or_add_theme()
+
+    def new_list_numbering(
+        self,
+        style: str = "List Number",
+        *,
+        start: int = 1,
+        level: int = 0,
+    ) -> int:
+        """Create a fresh ``<w:num>`` in ``word/numbering.xml`` starting at *start*.
+
+        Looks up the ``abstractNumId`` behind *style* (e.g. ``"List Number"``),
+        adds a new ``<w:num>`` instance with a ``<w:lvlOverride>`` +
+        ``<w:startOverride>`` for *level*, and returns its integer ``numId``.
+        Assigning the returned ``numId`` via :meth:`Paragraph.set_list_numbering`
+        restarts numbering cleanly at *start* (default ``1``) in Word and
+        LibreOffice instead of continuing from an earlier list.
+        """
+        if start < 0:
+            raise ValueError(f"start must be >= 0; got {start!r}")
+        if level < 0 or level > 8:
+            raise ValueError(f"level must be between 0 and 8; got {level!r}")
+
+        style_obj = self.styles[style]
+        style_elm: Any = style_obj._element  # pyright: ignore[reportPrivateUsage]
+        pPr: Any = (
+            style_elm.find("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}pPr")
+            if style_elm is not None
+            else None
+        )
+        num_pr: Any = (
+            pPr.find("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}numPr")
+            if pPr is not None
+            else None
+        )
+        num_id_elm: Any = (
+            num_pr.find("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}numId")
+            if num_pr is not None
+            else None
+        )
+        if num_id_elm is None:
+            raise ValueError(
+                f"style {style!r} has no numbering definition (<w:numPr>/<w:numId>)"
+            )
+        w_val = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val"
+        raw_val: str | None = num_id_elm.get(w_val)
+        if raw_val is None:
+            raise ValueError(f"style {style!r} has <w:numId> without a w:val attribute")
+        base_num_id = int(raw_val)
+
+        numbering_elm: Any = self._part.numbering_part.numbering_definitions._numbering  # pyright: ignore[reportPrivateUsage]
+        base_num = numbering_elm.num_having_numId(base_num_id)
+        abstract_id = int(base_num.abstractNumId.val)
+        new_num = numbering_elm.add_num(abstract_id)
+        lvl_override = new_num.add_lvlOverride(level)
+        lvl_override.add_startOverride(start)
+        return int(new_num.numId)
+
+    def add_numbered_list(
+        self,
+        items: Sequence[str],
+        *,
+        style: str = "List Number",
+        start: int = 1,
+        restart: bool = True,
+        level: int = 0,
+    ) -> list[Paragraph]:
+        """Append a numbered list of *items* whose numbering restarts cleanly at *start*.
+
+        When *restart* is ``True`` (the default), allocates a fresh ``<w:num>``
+        override in ``word/numbering.xml`` so multiple numbered lists in the same
+        document each begin at *start* (``1.``, ``2.``, ``3.``) instead of
+        continuing from the previous list.
+        """
+        num_id = (
+            self.new_list_numbering(style=style, start=start, level=level) if restart else None
+        )
+        paragraphs: list[Paragraph] = []
+        for item in items:
+            p = self.add_paragraph(item, style=style)
+            if num_id is not None:
+                p.set_list_numbering(num_id, level=level)
+            paragraphs.append(p)
+        return paragraphs
 
     def tidy(self, *, tol: int | Length | None = None) -> list[str]:
         """Apply safe automatic fixes (clamp wide tables/images, set keep-with-next).
