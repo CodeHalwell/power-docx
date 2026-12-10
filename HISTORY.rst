@@ -6,6 +6,10 @@ Release History
 Unreleased
 ++++++++++
 
+
+2.0.0 (2026-12-10)
+++++++++++++++++++
+
 - Rename the distribution to ``power-docx`` and the top-level package to
   ``power_docx`` (2.0.0), so the fork installs side-by-side with upstream
   ``python-docx``. Replace ``docx`` with ``power_docx`` in imports.
