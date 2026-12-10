@@ -6,6 +6,15 @@ Release History
 Unreleased
 ++++++++++
 
+- Add a project website in ``site/`` (Astro + TypeScript), published to
+  GitHub Pages at ``https://codehalwell.github.io/power-docx/`` with a
+  gallery of all 30 ``examples/real_world`` documents rendered by
+  ``power_docx.render``. The Sphinx docs now live under ``/power-docx/docs/``,
+  and the ``pyproject.toml`` project URLs point at the new locations. The
+  Python snippets shown on the site are executed by
+  ``tests/test_site_snippets.py``, and CI gains a ``site`` job
+  (``astro check`` + ``astro build``).
+
 
 2.0.0 (2026-12-10)
 ++++++++++++++++++

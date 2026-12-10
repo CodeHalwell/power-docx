@@ -66,7 +66,7 @@ suite. Test classes are named `Test`/`Describe`; test functions are prefixed
 ## Lint and type-checking
 
 ```bash
-uv run ruff check src tests features
+uv run ruff check src tests features examples site
 uv run pyright                 # strict mode over src/power_docx + tests --
                                # configured but not yet CI-gated (typing debt,
                                # ROADMAP.md Phase 8); do not add new errors

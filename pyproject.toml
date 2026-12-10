@@ -65,8 +65,8 @@ power-docx-skill = "power_docx.skill.__main__:main"
 
 [project.urls]
 Changelog = "https://github.com/CodeHalwell/power-docx/blob/master/HISTORY.rst"
-Documentation = "https://codehalwell.github.io/power-docx/"
-Homepage = "https://github.com/CodeHalwell/power-docx"
+Documentation = "https://codehalwell.github.io/power-docx/docs/"
+Homepage = "https://codehalwell.github.io/power-docx/"
 Repository = "https://github.com/CodeHalwell/power-docx"
 
 [tool.pyright]

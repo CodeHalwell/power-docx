@@ -97,5 +97,6 @@ python examples/stress_test/_harness.py          # run the Phase 2–8 stress-te
 ```
 
 See [`examples/`](https://github.com/CodeHalwell/power-docx/tree/master/examples) for complete runnable scripts and the
-[power-docx documentation](https://codehalwell.github.io/power-docx/) (hosted on
-GitHub Pages) for full user guides and API reference.
+[power-docx documentation](https://codehalwell.github.io/power-docx/docs/) (hosted on
+GitHub Pages, alongside the [project site](https://codehalwell.github.io/power-docx/)
+and its gallery of rendered examples) for full user guides and API reference.

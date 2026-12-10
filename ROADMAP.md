@@ -206,9 +206,10 @@ Harden against the "opens fine but Word offers to repair it" class of bug.
   `lint.rst`, `compose.rst`, `design.rst`, `render.rst`, `validation.rst`,
   `examples.rst`); keep the bundled skill and docs in sync (enforced by
   `tests/test_examples.py` and `tests/test_skill.py`). `[med/med]`
-- [x] Site/docs hosting decision: **GitHub Pages**
-  (`https://codehalwell.github.io/power-docx/`), mirroring `power-pptx`, built
-  with modern Sphinx + `furo` and deployed via `.github/workflows/pages.yml`.
+- [x] Site/docs hosting decision: **GitHub Pages**, deployed via
+  `.github/workflows/pages.yml`: an Astro + TypeScript landing site and
+  rendered-examples gallery at `https://codehalwell.github.io/power-docx/`
+  (`site/`), with the Sphinx + `furo` docs under `/power-docx/docs/`.
   `[low/low]`
 
 ---

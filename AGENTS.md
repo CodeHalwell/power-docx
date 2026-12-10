@@ -76,9 +76,12 @@ src/power_docx/        # the library (importable package)
   templates/           # default.docx used by Document()
 
 examples/              # real_world/ (30-doc bank), starter_pack/, from_spec_report/, stress_test/
+site/                  # Astro + TypeScript landing site (GitHub Pages root; docs/ nests under /docs/)
+  src/snippets/        # Python shown on the site, executed by tests/test_site_snippets.py
+  scripts/             # render_gallery.py: renders examples/real_world thumbnails
 tests/                 # pytest unit & integration tests (tests/integration/ release gate)
 features/              # Gherkin acceptance tests (run via behave)
-docs/                  # Sphinx documentation (user/, dev/, api/) deployed to GitHub Pages
+docs/                  # Sphinx documentation (user/, dev/, api/) deployed under /docs/ on Pages
 ref/                   # ISO/IEC 29500 spec PDFs + XSD schemas (reference material)
 typings/               # type stubs (behave), used by pyright strict mode
 pyright-ci.json        # scoped strict pyright config enforced in CI
@@ -102,9 +105,12 @@ uv run pytest -q tests          # unit + integration + examples/stress_test gate
 uv run behave --stop            # Gherkin acceptance tests under features/
 
 # lint + type-check + docs
-uv run ruff check src tests features examples
+uv run ruff check src tests features examples site
 uv run pyright -p pyright-ci.json  # CI-gated strict mode (all clean src/ + Phase 1-9 tests)
 uv run sphinx-build -W --keep-going -b html docs docs/.build/html
+
+# landing site (Node 22.12+)
+cd site && npm ci && npm run build   # astro check + astro build -> site/dist
 ```
 
 - pytest discovers test classes named `Test`/`Describe` and functions prefixed
@@ -118,17 +124,27 @@ A PR must keep all of these green:
 
 1. **test** — `pytest` (including `tests/integration/test_roundtrip_and_schema.py`
    and `tests/test_examples.py`) and `behave` across Python 3.10–3.15.
-2. **quality** — `ruff check` over `src`, `tests`, `features`, and `examples`.
+2. **quality** — `ruff check` over `src`, `tests`, `features`, `examples`, and `site`.
 3. **typecheck** — `pyright -p pyright-ci.json` in strict mode (auto-includes
    every new module under `src/power_docx/` while tracking legacy upstream
    exclusions to burn down).
-4. **docs** — `sphinx-build -W --keep-going -b html docs docs/.build/html` (published to GitHub
-   Pages on `master` via `.github/workflows/pages.yml`).
-5. **minimum-deps** — `pytest` and `behave` on Python 3.10 against the oldest
+4. **docs** — `sphinx-build -W --keep-going -b html docs docs/.build/html`.
+5. **site** — `npm run build` in `site/` (`astro check` in strict TypeScript, then
+   `astro build`).
+6. **minimum-deps** — `pytest` and `behave` on Python 3.10 against the oldest
    dependency versions declared in `pyproject.toml`. If you raise a floor
    there, raise the pins in this job (and `requirements.txt`) to match.
-6. **package** — builds the sdist and wheel, runs `twine check --strict`, and
+7. **package** — builds the sdist and wheel, runs `twine check --strict`, and
    smoke-tests the installed wheel.
+
+`.github/workflows/pages.yml` publishes on pushes to `master`: the Astro site
+at `https://codehalwell.github.io/power-docx/` and the Sphinx docs at
+`https://codehalwell.github.io/power-docx/docs/`. If you change the public API
+the site shows, update `site/src/snippets/` (executed by
+`tests/test_site_snippets.py`) and the feature copy in `site/src/data/`. To
+refresh gallery thumbnails after editing `examples/real_world`, run
+`uv run python site/scripts/render_gallery.py [prefix ...]` (needs LibreOffice
+and Poppler).
 
 Releases are cut by `.github/workflows/release.yml` (PyPI trusted publishing on
 a GitHub Release tagged `vX.Y.Z`); see "Releasing" in `CONTRIBUTING.md`.
