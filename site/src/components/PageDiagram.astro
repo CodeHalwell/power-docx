@@ -1,0 +1,451 @@
+---
+/**
+ * Hero illustration: a US Letter page drawn to scale (50 units = 1 inch) with
+ * 1-inch margins, so the text column is exactly 6.5 in wide. The table starts
+ * 0.7 in too wide (lint: TableTooWide), then doc.tidy() clamps it to the
+ * column. With prefers-reduced-motion the fixed state is shown statically.
+ */
+const bars = [
+  [38, 52],
+  [46, 34],
+  [58, 44],
+  [50, 66],
+  [70, 54],
+  [62, 80],
+] as const;
+const rows = [0, 1, 2, 3] as const;
+---
+
+<div class="stage" aria-hidden="true">
+  <svg class="page" viewBox="0 0 470 600" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 8 4 0 8z" class="dim-head"></path>
+      </marker>
+      <clipPath id="paper-clip">
+        <rect x="25" y="30" width="425" height="550" rx="6"></rect>
+      </clipPath>
+    </defs>
+
+    <!-- paper -->
+    <rect class="paper" x="25" y="30" width="425" height="550" rx="6"></rect>
+
+    <!-- margin guides (1 in) -->
+    <g class="guides">
+      <line x1="75" y1="8" x2="75" y2="596"></line>
+      <line x1="400" y1="8" x2="400" y2="596"></line>
+      <line x1="6" y1="80" x2="464" y2="80"></line>
+      <line x1="6" y1="530" x2="464" y2="530"></line>
+    </g>
+
+    <!-- content_width dimension -->
+    <g class="dim">
+      <line x1="77" y1="56" x2="398" y2="56" marker-start="url(#arrow)" marker-end="url(#arrow)"></line>
+      <rect x="168" y="47" width="139" height="18" rx="4" class="dim-label-bg"></rect>
+      <text x="237.5" y="60" text-anchor="middle">content_width · 6.5 in</text>
+    </g>
+
+    <g clip-path="url(#paper-clip)">
+      <!-- title block -->
+      <rect x="75" y="96" width="44" height="5" rx="2.5" class="c-brand"></rect>
+      <text x="75" y="125" class="title">Q4 Board Report</text>
+      <rect x="75" y="135" width="168" height="5" rx="2.5" class="c-line"></rect>
+
+      <!-- KPI cards: (325 - 3 * 8) / 4 = 75.25 wide -->
+      {
+        ["$184M", "+24%", "99.9%", "0 err"].map((value, i) => (
+          <g transform={`translate(${75 + i * 83.25} 152)`}>
+            <rect width="75.25" height="44" rx="6" class="card" />
+            <text x="10" y="22" class={i === 1 ? "kpi kpi-up" : "kpi"}>
+              {value}
+            </text>
+            <rect x="10" y="30" width="34" height="4" rx="2" class="c-line" />
+          </g>
+        ))
+      }
+
+      <!-- body copy -->
+      <rect x="75" y="214" width="112" height="7" rx="3.5" class="c-ink"></rect>
+      <rect x="75" y="230" width="325" height="4" rx="2" class="c-line"></rect>
+      <rect x="75" y="240" width="312" height="4" rx="2" class="c-line"></rect>
+      <rect x="75" y="250" width="236" height="4" rx="2" class="c-line"></rect>
+
+      <!-- overflow highlight: the part of the table past the right margin -->
+      <rect x="400" y="264" width="36" height="76" class="overflow"></rect>
+
+      <!-- table: drawn at the fitted 325 width; scaled to 360 while "too wide" -->
+      <g class="table">
+        <rect x="75" y="266" width="325" height="72" rx="4" class="table-bg"></rect>
+        <rect x="75" y="266" width="325" height="16" rx="4" class="c-navy"></rect>
+        <rect x="75" y="274" width="325" height="8" class="c-navy"></rect>
+        <rect x="83" y="272" width="48" height="4" rx="2" class="c-head"></rect>
+        <rect x="218" y="272" width="30" height="4" rx="2" class="c-head"></rect>
+        <rect x="283" y="272" width="30" height="4" rx="2" class="c-head"></rect>
+        <rect x="348" y="272" width="30" height="4" rx="2" class="c-head"></rect>
+        {
+          rows.map((r) => (
+            <g transform={`translate(0 ${282 + r * 14})`}>
+              {r % 2 === 1 && <rect x="75" width="325" height="14" class="zebra" />}
+              <rect x="83" y="5" width={64 + ((r * 17) % 40)} height="4" rx="2" class="c-line" />
+              <rect x="218" y="5" width="34" height="4" rx="2" class="c-line" />
+              <rect x="283" y="5" width="28" height="4" rx="2" class="c-line" />
+              <rect x="348" y="5" width="38" height="4" rx="2" class="c-line" />
+            </g>
+          ))
+        }
+        <rect x="75" y="266" width="325" height="72" rx="4" class="table-outline"></rect>
+      </g>
+
+      <rect x="75" y="356" width="325" height="4" rx="2" class="c-line"></rect>
+      <rect x="75" y="366" width="290" height="4" rx="2" class="c-line"></rect>
+
+      <!-- chart -->
+      <line x1="75" y1="470" x2="400" y2="470" class="axis"></line>
+      {
+        bars.map(([a, b], i) => (
+          <g transform={`translate(${92 + i * 52} 0)`}>
+            <rect y={470 - a} width="14" height={a} rx="2" class="c-accent" />
+            <rect x="17" y={470 - b} width="14" height={b} rx="2" class="c-brand" />
+          </g>
+        ))
+      }
+      <rect x="75" y="486" width="325" height="4" rx="2" class="c-line"></rect>
+      <rect x="75" y="496" width="210" height="4" rx="2" class="c-line"></rect>
+
+      <!-- footer -->
+      <line x1="75" y1="544" x2="400" y2="544" class="axis"></line>
+      <text x="75" y="560" class="foot">Confidential</text>
+      <text x="400" y="560" text-anchor="end" class="foot">Page 1 of 3</text>
+    </g>
+  </svg>
+
+  <div class="chip chip-xsd">
+    <span class="dot ok"></span>XSD valid
+  </div>
+
+  <div class="chip chip-lint">
+    <span class="state bad"><span class="dot err"></span>TableTooWide · +0.7 in</span>
+    <span class="state good"><span class="dot ok"></span>tidy() · fits the column</span>
+  </div>
+
+  <div class="code-card">
+    <div class="code-dots"><i></i><i></i><i></i></div>
+    <pre><code><span class="v">report</span> = doc.<span class="f">lint</span>()   <span class="c"># 1 error</span>
+doc.<span class="f">tidy</span>()            <span class="c"># clamp to 6.5 in</span>
+doc.<span class="f">validate</span>()        <span class="c"># XSD ✓ round-trip ✓</span></code></pre>
+  </div>
+</div>
+
+<style>
+  .stage {
+    --loop: 7s;
+    position: relative;
+    width: min(100%, 520px);
+    margin-inline: auto;
+  }
+
+  .page {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 30px 50px light-dark(rgb(15 23 42 / 0.16), rgb(0 0 0 / 0.55)))
+      drop-shadow(0 2px 4px light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.3)));
+  }
+
+  .paper {
+    fill: #ffffff;
+    stroke: light-dark(#dfe5ee, #1f2c46);
+  }
+
+  .guides line {
+    stroke: var(--guide);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    opacity: 0.75;
+  }
+
+  .dim line {
+    stroke: #0891b2;
+    stroke-width: 1.2;
+  }
+  .dim-head {
+    fill: #0891b2;
+  }
+  .dim-label-bg {
+    fill: #ecfeff;
+    stroke: #a5f3fc;
+  }
+  .dim text {
+    fill: #0e7490;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .title {
+    fill: #0b1628;
+    font-family: var(--font-sans);
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  .kpi {
+    fill: #0b1628;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .kpi-up {
+    fill: #059669;
+  }
+  .foot {
+    fill: #94a3b8;
+    font-family: var(--font-sans);
+    font-size: 8.5px;
+  }
+
+  .card {
+    fill: #f8fafc;
+    stroke: #e2e8f0;
+  }
+  .c-brand {
+    fill: #2563eb;
+  }
+  .c-accent {
+    fill: #10b981;
+  }
+  .c-navy {
+    fill: #0f1d3a;
+  }
+  .c-ink {
+    fill: #1e293b;
+  }
+  .c-line {
+    fill: #d5dce6;
+  }
+  .c-head {
+    fill: #64748b;
+  }
+  .zebra {
+    fill: #f1f5f9;
+  }
+  .table-bg {
+    fill: #ffffff;
+  }
+  .axis {
+    stroke: #e2e8f0;
+  }
+
+  /* --- the TableTooWide -> tidy() loop --- */
+  .table {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: fit var(--loop) var(--ease) infinite;
+  }
+  .table-outline {
+    fill: none;
+    stroke-width: 1.5;
+    animation: outline var(--loop) var(--ease) infinite;
+  }
+  .overflow {
+    fill: rgb(239 68 68 / 0.14);
+    animation: overflow var(--loop) var(--ease) infinite;
+  }
+
+  @keyframes fit {
+    0%,
+    36% {
+      transform: scaleX(1.1077); /* 360 / 325: 0.7 in past the margin */
+    }
+    48%,
+    92% {
+      transform: scaleX(1);
+    }
+    100% {
+      transform: scaleX(1.1077);
+    }
+  }
+  @keyframes outline {
+    0%,
+    36% {
+      stroke: #ef4444;
+    }
+    48%,
+    92% {
+      stroke: #10b981;
+    }
+    100% {
+      stroke: #ef4444;
+    }
+  }
+  @keyframes overflow {
+    0%,
+    34% {
+      opacity: 1;
+    }
+    44%,
+    94% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* --- floating chips & code card --- */
+  .chip {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .chip-xsd {
+    top: 9%;
+    right: -4%;
+  }
+  .chip-lint {
+    top: 50%;
+    right: -9%;
+    display: grid;
+    transform: translateY(-50%);
+  }
+  .chip-lint .state {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .state.bad {
+    color: var(--danger);
+    animation: show-bad var(--loop) var(--ease) infinite;
+  }
+  .state.good {
+    color: var(--accent);
+    animation: show-good var(--loop) var(--ease) infinite;
+  }
+  @keyframes show-bad {
+    0%,
+    34% {
+      opacity: 1;
+    }
+    42%,
+    94% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes show-good {
+    0%,
+    40% {
+      opacity: 0;
+    }
+    48%,
+    92% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .dot.ok {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgb(16 185 129 / 0.18);
+  }
+  .dot.err {
+    background: #ef4444;
+    box-shadow: 0 0 0 3px rgb(239 68 68 / 0.18);
+  }
+
+  .code-card {
+    position: absolute;
+    left: -9%;
+    bottom: -3%;
+    padding: 10px 16px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--code-bg) 94%, transparent);
+    border: 1px solid var(--code-border);
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(6px);
+  }
+  .code-dots {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .code-dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2a3a5c;
+  }
+  .code-card pre {
+    margin: 0;
+    color: var(--code-text);
+    font-size: 0.74rem;
+    line-height: 1.7;
+  }
+  .code-card .f {
+    color: #82aaff;
+  }
+  .code-card .v {
+    color: #e2e8f0;
+  }
+  .code-card .c {
+    color: #6b7a99;
+  }
+
+  @media (max-width: 560px) {
+    .chip-xsd {
+      right: 0;
+    }
+    .chip-lint {
+      right: 0;
+    }
+    .code-card {
+      left: 0;
+    }
+    .code-card pre {
+      font-size: 0.66rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .table,
+    .table-outline,
+    .overflow,
+    .state {
+      animation: none !important;
+    }
+    .table {
+      transform: none;
+    }
+    .table-outline {
+      stroke: #10b981;
+    }
+    .overflow,
+    .state.bad {
+      opacity: 0;
+    }
+    .state.good {
+      opacity: 1;
+    }
+  }
+</style>

@@ -1,0 +1,148 @@
+---
+import { links } from "../../data/site";
+import CodeWindow from "../CodeWindow.astro";
+import Icon from "../Icon.astro";
+
+const diff = `- pip install python-docx
++ pip install power-docx
+
+- from docx import Document
+- from docx.shared import Inches
++ from power_docx import Document
++ from power_docx.shared import Inches`;
+
+const phases = [
+  "Foundations and the rename",
+  "Bundled agent skill",
+  "Page and geometry model",
+  "Lint, audit and tidy",
+  "Measurement engine",
+  "Declarative authoring",
+  "Design layer",
+  "Render and review",
+  "Validation and round-trip gates",
+  "Examples and docs",
+];
+---
+
+<section class="section section-alt" aria-labelledby="foundations-title">
+  <div class="container">
+    <div class="section-head center">
+      <p class="eyebrow">Solid foundations</p>
+      <h2 class="section-title" id="foundations-title">Same API. A roadmap that shipped.</h2>
+    </div>
+
+    <div class="grid">
+      <article class="panel">
+        <h3>Coming from python-docx?</h3>
+        <p>
+          power-docx forks python-docx 1.2.0, so existing code keeps working with a new import name.
+          The packages install side by side, and everything added since the fork is additive.
+        </p>
+        <CodeWindow files={[{ name: "migration.diff", lang: "diff", code: diff }]} label="Migrating from python-docx" />
+      </article>
+
+      <article class="panel">
+        <h3>Ten phases, all in 2.0</h3>
+        <p>
+          The roadmap set out to make Word documents legible to agents. Every phase shipped in
+          2.0.0 and is recorded in the changelog.
+        </p>
+        <ol class="phases">
+          {
+            phases.map((name, i) => (
+              <li>
+                <span class="tick" aria-hidden="true">
+                  <Icon name="check" size={13} />
+                </span>
+                <span>
+                  <span class="visually-hidden">Phase {i}: </span>
+                  {name}
+                </span>
+                <span class="phase" aria-hidden="true">{i}</span>
+              </li>
+            ))
+          }
+        </ol>
+        <a class="link" href={links.roadmap}>
+          Read the roadmap <Icon name="arrow-up-right" size={14} />
+        </a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(24px, 3vw, 36px);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+  }
+  .panel > p {
+    margin-block: 10px 24px;
+    color: var(--text-muted);
+  }
+  .phases {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+  }
+  .phases li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--surface-2);
+  }
+  .tick {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .phase {
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 480px) {
+    .phases {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

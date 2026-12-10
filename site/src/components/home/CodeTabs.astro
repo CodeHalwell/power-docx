@@ -1,0 +1,187 @@
+---
+import { samples } from "../../data/samples";
+import { docsUrl } from "../../lib/url";
+import CodeWindow from "../CodeWindow.astro";
+import Icon from "../Icon.astro";
+---
+
+<section class="section section-alt" aria-labelledby="code-title">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">See it in code</p>
+      <h2 class="section-title" id="code-title">Familiar API. New guarantees.</h2>
+      <p class="section-lede">
+        Every sample below runs as written: the test suite executes them and checks the printed
+        output against the comments.
+      </p>
+    </div>
+
+    <div class="tabs" data-tabs>
+      <div class="tablist" role="tablist" aria-label="Code samples">
+        {
+          samples.map((s, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`tab-${s.id}`}
+              aria-controls={`panel-${s.id}`}
+              aria-selected={i === 0 ? "true" : "false"}
+              tabindex={i === 0 ? 0 : -1}
+            >
+              {s.label}
+            </button>
+          ))
+        }
+      </div>
+
+      {
+        samples.map((s, i) => (
+          <div
+            class="panel"
+            role="tabpanel"
+            id={`panel-${s.id}`}
+            aria-labelledby={`tab-${s.id}`}
+            hidden={i !== 0}
+          >
+            <div class="explain">
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+              <ul>
+                {s.points.map((point) => (
+                  <li>
+                    <Icon name="check" size={16} />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <a class="docs" href={docsUrl(s.docs)}>
+                Read the guide <Icon name="arrow-right" size={14} />
+              </a>
+            </div>
+            <CodeWindow files={s.files} label={`${s.label} example`} />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute("aria-controls") ?? "");
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) tab.focus();
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (event) => {
+        const moves: Record<string, number> = {
+          ArrowRight: i + 1,
+          ArrowLeft: i - 1,
+          Home: 0,
+          End: tabs.length - 1,
+        };
+        const to = moves[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        const next = tabs[(to + tabs.length) % tabs.length];
+        if (next) select(next, true);
+      });
+    });
+  });
+</script>
+
+<style>
+  .tablist {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 28px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  [role="tab"] {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 560;
+    cursor: pointer;
+    transition:
+      color 0.15s var(--ease),
+      background-color 0.15s var(--ease);
+  }
+  [role="tab"]:hover {
+    color: var(--text);
+  }
+  [role="tab"][aria-selected="true"] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    gap: clamp(28px, 5vw, 56px);
+    align-items: start;
+  }
+  .panel[hidden] {
+    display: none;
+  }
+  .explain {
+    padding-top: 8px;
+  }
+  .explain h3 {
+    font-size: 1.45rem;
+    letter-spacing: -0.025em;
+  }
+  .explain > p {
+    margin-block: 12px 20px;
+    color: var(--text-muted);
+  }
+  .explain ul {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
+  }
+  .explain li {
+    display: flex;
+    gap: 10px;
+    font-size: 0.95rem;
+  }
+  .explain li :global(svg) {
+    flex: none;
+    margin-top: 4px;
+    color: var(--accent);
+  }
+  .docs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  @media (max-width: 900px) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

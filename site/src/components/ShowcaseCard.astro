@@ -1,0 +1,226 @@
+---
+import { getImage, Image } from "astro:assets";
+import { categories, type ShowcaseDoc } from "../data/showcase";
+import { sourceUrl } from "../data/site";
+import { plural } from "../lib/format";
+import { withBase } from "../lib/url";
+import Icon from "./Icon.astro";
+
+interface Props {
+  doc: ShowcaseDoc;
+  /** Compact cards link to the gallery; full cards open the lightbox. */
+  compact?: boolean;
+  /** Eagerly load the first row of thumbnails. */
+  eager?: boolean;
+}
+
+const { doc, compact = false, eager = false } = Astro.props;
+const anchor = `doc-${doc.number}`;
+const alt = `Page ${doc.pageShown} of the ${doc.title.toLowerCase()} example, rendered from the generated .docx`;
+const full = await getImage({ src: doc.thumbnail, width: 720, format: "webp" });
+const facts = [
+  plural(doc.pages, "page"),
+  plural(doc.tables, "table"),
+  ...(doc.images ? [plural(doc.images, "image")] : []),
+  ...(doc.sections > 1 ? [plural(doc.sections, "section")] : []),
+];
+const thumb = {
+  src: doc.thumbnail,
+  alt,
+  widths: [360, 720],
+  sizes: "(max-width: 640px) 92vw, 360px",
+  loading: eager ? ("eager" as const) : ("lazy" as const),
+};
+---
+
+<article class:list={["card", { compact }]} id={compact ? undefined : anchor} data-category={doc.category}>
+  {
+    compact ? (
+      <a class="thumb" href={withBase(`examples/#${anchor}`)} aria-label={`${doc.title}: open in the gallery`}>
+        <Image {...thumb} />
+      </a>
+    ) : (
+      <button
+        class="thumb"
+        type="button"
+        data-lightbox
+        data-full={full.src}
+        data-title={`${doc.number} · ${doc.title}`}
+        data-caption={`Page ${doc.pageShown} of ${doc.pages}`}
+        aria-label={`Enlarge ${doc.title}`}
+      >
+        <Image {...thumb} />
+        <span class="zoom" aria-hidden="true">
+          <Icon name="maximize" size={16} />
+        </span>
+      </button>
+    )
+  }
+
+  <div class="body">
+    <p class="kicker">
+      <span class="num">{doc.number}</span>
+      {categories[doc.category]}
+    </p>
+    <h3>{doc.title}</h3>
+    <p class="audience">{doc.audience}</p>
+    {
+      !compact && (
+        <>
+          <p class="summary">{doc.summary}</p>
+          <p class="facts">{facts.join(" · ")}</p>
+          <ul class="tags" aria-label="Highlights">
+            {doc.tags.map((tag) => (
+              <li>
+                <code>{tag}</code>
+              </li>
+            ))}
+          </ul>
+          <a class="source" href={sourceUrl(doc.sourcePath)}>
+            <Icon name="github" size={15} /> {doc.slug}.py
+          </a>
+        </>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition:
+      border-color 0.2s var(--ease),
+      box-shadow 0.2s var(--ease);
+  }
+  .card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+
+  .thumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 22px 26px 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background:
+      radial-gradient(120% 90% at 50% 0%, light-dark(#eef3fb, #122039), transparent 70%),
+      var(--surface-2);
+    cursor: zoom-in;
+    overflow: hidden;
+    aspect-ratio: 4 / 3.6;
+  }
+  a.thumb {
+    cursor: pointer;
+  }
+  .thumb :global(img) {
+    width: 100%;
+    height: auto;
+    border-radius: 3px 3px 0 0;
+    box-shadow:
+      0 0 0 1px rgb(15 23 42 / 0.06),
+      0 12px 32px -10px rgb(15 23 42 / 0.3);
+    transform-origin: top center;
+    transition: transform 0.35s var(--ease);
+  }
+  .card:hover .thumb :global(img) {
+    transform: translateY(-4px) scale(1.015);
+  }
+  .zoom {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transition: opacity 0.2s var(--ease);
+  }
+  .thumb:hover .zoom,
+  .thumb:focus-visible .zoom {
+    opacity: 1;
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 18px 20px 20px;
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-faint);
+    font-size: 0.76rem;
+    font-weight: 550;
+    letter-spacing: 0.02em;
+  }
+  .num {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-family: var(--font-mono);
+    font-weight: 650;
+  }
+  h3 {
+    margin-top: 10px;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+  .audience {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+  .summary {
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+  .facts {
+    margin-top: 12px;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0 18px;
+    padding: 0;
+    list-style: none;
+  }
+  .tags code {
+    font-size: 0.7rem;
+  }
+  .source {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: auto;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    word-break: break-all;
+  }
+  .source:hover {
+    color: var(--text);
+  }
+</style>

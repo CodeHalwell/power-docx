@@ -1,0 +1,164 @@
+---
+import { loop } from "../../data/features";
+
+const stats = [
+  { value: "30/30", label: "showcase documents pass XSD and round-trip checks" },
+  { value: "7", label: "lint rules, four of them fixed by tidy()" },
+  { value: "14", label: "topic guides in the bundled agent skill" },
+  { value: "6", label: "Python versions in CI, from 3.10 to 3.15" },
+];
+---
+
+<section class="section section-alt loop-section" aria-labelledby="loop-title">
+  <div class="container">
+    <div class="section-head center">
+      <p class="eyebrow">Page-aware authoring</p>
+      <h2 class="section-title" id="loop-title">Flow layout is invisible to code. Until now.</h2>
+      <p class="section-lede">
+        Word reflows content at render time, so a script never sees the 9-inch table hanging off
+        the page or the heading stranded at the bottom of one. power-docx makes the page
+        measurable, then checks the result the way a careful reviewer would.
+      </p>
+    </div>
+
+    <ol class="loop">
+      {
+        loop.map((step, i) => (
+          <li class="step">
+            <span class="num">{String(i + 1).padStart(2, "0")}</span>
+            <h3>{step.verb}</h3>
+            <code>{step.api}</code>
+            <p>{step.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <dl class="stats">
+      {
+        stats.map((s) => (
+          <div>
+            <dt>{s.label}</dt>
+            <dd>{s.value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</section>
+
+<style>
+  .loop {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  /* the connecting rail behind the step numbers */
+  .loop::before {
+    content: "";
+    position: absolute;
+    top: 37px;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--guide) 15%, var(--guide) 85%, transparent);
+    opacity: 0.5;
+  }
+
+  .step {
+    position: relative;
+    padding: 22px 20px 24px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .num {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-bottom: 16px;
+    border-radius: 9px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 1.12rem;
+    font-weight: 650;
+  }
+  .step code {
+    display: block;
+    margin-block: 10px 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-size: 0.78rem;
+    white-space: normal;
+  }
+  .step p {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: clamp(40px, 6vw, 64px) 0 0;
+    border-top: 1px solid var(--border);
+  }
+  .stats div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 6px;
+    padding: 28px 24px 0 0;
+  }
+  .stats div + div {
+    padding-left: 24px;
+    border-left: 1px solid var(--border);
+  }
+  dd {
+    margin: 0;
+    font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  dt {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 980px) {
+    .loop {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .loop::before {
+      display: none;
+    }
+    .stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 28px;
+    }
+    .stats div:nth-child(3) {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+  @media (max-width: 560px) {
+    .loop {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

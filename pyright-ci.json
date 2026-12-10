@@ -15,6 +15,7 @@
     "tests/test_review.py",
     "tests/test_skill.py",
     "tests/test_skill_examples.py",
+    "tests/test_site_snippets.py",
     "tests/test_theme.py",
     "tests/test_usability.py",
     "tests/test_validation.py",

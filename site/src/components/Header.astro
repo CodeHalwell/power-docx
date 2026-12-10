@@ -1,0 +1,274 @@
+---
+import { links, VERSION } from "../data/site";
+import { docsUrl, withBase } from "../lib/url";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const nav = [
+  { label: "Features", href: withBase("#features") },
+  { label: "Examples", href: withBase("examples/") },
+  { label: "Agents", href: withBase("#agents") },
+  { label: "Docs", href: docsUrl() },
+];
+
+const path = Astro.url.pathname.replace(/\/+$/, "");
+const isCurrent = (href: string) => !href.includes("#") && href.replace(/\/+$/, "") === path;
+---
+
+<header class="site-header" data-header>
+  <div class="container bar">
+    <a class="brand" href={withBase()} aria-label="power-docx home">
+      <Logo />
+      <span class="brand-name">power-docx</span>
+    </a>
+
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <ul>
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="actions">
+      <a class="version" href={links.changelog} title="Release history">v{VERSION}</a>
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle colour theme">
+        <Icon name="moon" class="icon-moon" size={18} />
+        <Icon name="sun" class="icon-sun" size={18} />
+      </button>
+      <a class="icon-btn" href={links.repo} aria-label="power-docx on GitHub">
+        <Icon name="github" size={18} />
+      </a>
+      <button
+        class="icon-btn menu-toggle"
+        type="button"
+        aria-controls="site-nav"
+        aria-expanded="false"
+        aria-label="Open menu"
+        data-menu-toggle
+      >
+        <Icon name="menu" class="icon-menu" size={20} />
+        <Icon name="x" class="icon-close" size={20} />
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const header = document.querySelector<HTMLElement>("[data-header]");
+  const themeButton = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+  const menuButton = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+
+  type Theme = "light" | "dark";
+  const currentTheme = (): Theme => {
+    const pinned = root.dataset["theme"];
+    if (pinned === "light" || pinned === "dark") return pinned;
+    return dark.matches ? "dark" : "light";
+  };
+
+  themeButton?.addEventListener("click", () => {
+    const next: Theme = currentTheme() === "dark" ? "light" : "dark";
+    root.dataset["theme"] = next;
+    try {
+      localStorage.setItem("theme", next);
+    } catch {
+      // Private browsing: the choice just won't persist.
+    }
+  });
+
+  const setMenu = (open: boolean) => {
+    header?.classList.toggle("menu-open", open);
+    menuButton?.setAttribute("aria-expanded", String(open));
+    menuButton?.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  };
+  menuButton?.addEventListener("click", () => {
+    setMenu(menuButton.getAttribute("aria-expanded") !== "true");
+  });
+  header?.querySelectorAll<HTMLAnchorElement>(".nav a").forEach((link) => {
+    link.addEventListener("click", () => setMenu(false));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setMenu(false);
+  });
+
+  const onScroll = () => header?.classList.toggle("scrolled", window.scrollY > 8);
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: var(--header-h);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: saturate(160%) blur(14px);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid transparent;
+    transition:
+      border-color 0.25s var(--ease),
+      background-color 0.25s var(--ease);
+  }
+  .site-header.scrolled,
+  .site-header.menu-open {
+    border-bottom-color: var(--border);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 100%;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text);
+  }
+  .brand:hover {
+    color: var(--text);
+  }
+  .brand-name {
+    font-weight: 700;
+    font-size: 1.06rem;
+    letter-spacing: -0.02em;
+  }
+
+  .nav {
+    margin-left: 12px;
+  }
+  .nav ul {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nav a {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 0.93rem;
+    font-weight: 520;
+    transition:
+      color 0.15s var(--ease),
+      background-color 0.15s var(--ease);
+  }
+  .nav a:hover,
+  .nav a[aria-current="page"] {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .version {
+    margin-right: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 500;
+  }
+  .version:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color 0.15s var(--ease),
+      background-color 0.15s var(--ease);
+  }
+  .icon-btn:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  /* Show the icon for the theme you would switch to. */
+  .theme-toggle :global(.icon-sun) {
+    display: none;
+  }
+  :global(:root[data-theme="dark"]) .theme-toggle :global(.icon-sun) {
+    display: block;
+  }
+  :global(:root[data-theme="dark"]) .theme-toggle :global(.icon-moon) {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .theme-toggle :global(.icon-sun) {
+      display: block;
+    }
+    :global(:root:not([data-theme="light"])) .theme-toggle :global(.icon-moon) {
+      display: none;
+    }
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+  .menu-toggle :global(.icon-close),
+  .menu-open .menu-toggle :global(.icon-menu) {
+    display: none;
+  }
+  .menu-open .menu-toggle :global(.icon-close) {
+    display: block;
+  }
+
+  @media (max-width: 760px) {
+    .version {
+      display: none;
+    }
+    .menu-toggle {
+      display: inline-grid;
+    }
+    .nav {
+      position: absolute;
+      inset: var(--header-h) 0 auto 0;
+      margin: 0;
+      padding: 12px clamp(20px, 4vw, 32px) 20px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      display: none;
+    }
+    .menu-open .nav {
+      display: block;
+    }
+    .nav ul {
+      flex-direction: column;
+    }
+    .nav a {
+      padding: 12px;
+      font-size: 1rem;
+    }
+  }
+</style>

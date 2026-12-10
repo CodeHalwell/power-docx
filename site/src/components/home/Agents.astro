@@ -1,0 +1,202 @@
+---
+import { links } from "../../data/site";
+import { docsUrl } from "../../lib/url";
+import Icon, { type IconName } from "../Icon.astro";
+import Terminal, { type Line } from "../Terminal.astro";
+
+const install: Line[] = [
+  { kind: "cmd", text: "pip install power-docx" },
+  { kind: "cmd", text: "power-docx-skill install" },
+  { kind: "ok", text: "installed power-docx skill -> /home/you/.claude/skills/power-docx" },
+];
+
+const references = [
+  "page-aware-layout.md",
+  "tables.md",
+  "text.md",
+  "styles.md",
+  "compose.md",
+  "design.md",
+  "lint.md",
+  "validation.md",
+];
+
+const points: { icon: IconName; title: string; body: string }[] = [
+  {
+    icon: "package",
+    title: "The guide ships with the code",
+    body: "SKILL.md holds the cheat sheet, house rules and a table of known pitfalls; 14 topic guides cover the rest. The wheel carries them, so pip install is enough.",
+  },
+  {
+    icon: "braces",
+    title: "Specs a model can write",
+    body: "JSON and YAML specs with precise error paths and did-you-mean hints, so a model can repair its own output. safe=True for anything untrusted.",
+  },
+  {
+    icon: "layers",
+    title: "Machine-readable checks",
+    body: "lint() to JSON or SARIF, audit().to_dict() and validate().to_dict() give an agent structured feedback instead of prose to parse.",
+  },
+  {
+    icon: "eye",
+    title: "It can look at its work",
+    body: "power-docx review renders pages, contact sheets and an audit summary into one bundle a multimodal model can inspect before handing over.",
+  },
+];
+---
+
+<section class="section section-alt" id="agents" aria-labelledby="agents-title">
+  <div class="container grid">
+    <div class="visual">
+      <Terminal title="Install the agent skill" lines={install} />
+      <div class="tree" aria-label="Installed skill files">
+        <p class="root"><Icon name="bot" size={16} /> ~/.claude/skills/power-docx/</p>
+        <ul>
+          <li><span class="branch">├──</span> <b>SKILL.md</b></li>
+          <li><span class="branch">└──</span> references/</li>
+          {
+            references.map((name) => (
+              <li class="ref">
+                <span class="branch">{"    "}├──</span> {name}
+              </li>
+            ))
+          }
+          <li class="ref more"><span class="branch">{"    "}└──</span> … 6 more topic guides</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="copy">
+      <p class="eyebrow">Built for coding agents</p>
+      <h2 class="section-title" id="agents-title">A library your agent already knows how to use.</h2>
+      <p class="section-lede">
+        Agents write better documents when the rules of the page are explicit. power-docx ships
+        the canonical usage guide inside the package and gives every check a machine-readable
+        result.
+      </p>
+      <ul class="points">
+        {
+          points.map((p) => (
+            <li>
+              <span class="icon">
+                <Icon name={p.icon} size={18} />
+              </span>
+              <div>
+                <h3>{p.title}</h3>
+                <p>{p.body}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="links">
+        <a class="btn btn-secondary" href={docsUrl("user/agents.html")}>
+          <Icon name="book" /> Coding agents guide
+        </a>
+        <a class="btn btn-secondary" href={links.skill}>
+          <Icon name="github" /> Browse the skill
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 72px);
+    align-items: center;
+  }
+
+  .visual {
+    display: grid;
+    gap: 16px;
+  }
+  .tree {
+    padding: 18px 22px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+  .root {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--brand);
+    font-weight: 600;
+  }
+  .tree ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    line-height: 1.85;
+  }
+  .tree li {
+    white-space: pre;
+    color: var(--text);
+  }
+  .tree b {
+    font-weight: 650;
+  }
+  .branch {
+    color: var(--text-faint);
+  }
+  .ref {
+    color: var(--text-muted);
+  }
+  .more {
+    color: var(--text-faint);
+    font-style: italic;
+  }
+
+  .points {
+    display: grid;
+    gap: 22px;
+    margin: 32px 0;
+    padding: 0;
+    list-style: none;
+  }
+  .points li {
+    display: flex;
+    gap: 16px;
+  }
+  .icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .points h3 {
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .points p {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 0.93rem;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .copy {
+      order: -1;
+    }
+  }
+</style>

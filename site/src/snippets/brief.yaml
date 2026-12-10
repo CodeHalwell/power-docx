@@ -1,0 +1,21 @@
+design: corporate_navy
+properties:
+  title: "Board brief: {{quarter}}"
+page_setup: {page_size: a4, margins: 1in}
+footer: {text: Confidential, page_numbers: true}
+blocks:
+  - {type: heading, level: 1, text: Executive summary}
+  - type: callout
+    tone: success
+    title: Headline
+    text: "ARR grew 24% in {{quarter}}."
+  - type: table
+    styled: true
+    headers: [Region, Growth, Notes]
+    rows:
+      - [North America, 24%, Above plan]
+      - [EMEA, 19%, On plan]
+    col_ratios: [2, 1, 3]
+    repeat_header: true
+pagination_defaults: true
+lint: raise

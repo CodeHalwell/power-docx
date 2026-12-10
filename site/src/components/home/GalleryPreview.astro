@@ -1,0 +1,71 @@
+---
+import { featuredSlugs, showcase } from "../../data/showcase";
+import { withBase } from "../../lib/url";
+import Icon from "../Icon.astro";
+import ShowcaseCard from "../ShowcaseCard.astro";
+
+const featured = featuredSlugs.flatMap((slug) => showcase.filter((d) => d.slug === slug));
+---
+
+<section class="section" aria-labelledby="gallery-title">
+  <div class="container">
+    <div class="head">
+      <div class="section-head">
+        <p class="eyebrow">Showcase</p>
+        <h2 class="section-title" id="gallery-title">Thirty real documents. Zero manual clean-up.</h2>
+        <p class="section-lede">
+          Board reports, contracts, ledgers, a thesis chapter and a résumé, each built by a script
+          in the repo, linted, validated against the schema and rendered by power-docx itself.
+        </p>
+      </div>
+      <a class="btn btn-secondary" href={withBase("examples/")}>
+        View all 30 <Icon name="arrow-right" />
+      </a>
+    </div>
+
+    <ul class="grid">
+      {
+        featured.map((doc) => (
+          <li>
+            <ShowcaseCard doc={doc} compact />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: clamp(36px, 5vw, 56px);
+  }
+  .head .section-head {
+    margin-bottom: 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 900px) {
+    .head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
