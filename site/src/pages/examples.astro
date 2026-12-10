@@ -146,6 +146,8 @@ const totalPages = showcase.reduce((sum, d) => sum + d.pages, 0);
     border: 1px solid var(--code-border);
     color: var(--code-text);
     font-size: 0.85rem;
+    max-width: 100%;
+    overflow-x: auto;
   }
   .run span {
     color: #34d399;
@@ -160,27 +162,33 @@ const totalPages = showcase.reduce((sum, d) => sum + d.pages, 0);
     top: var(--header-h);
     z-index: 10;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     margin-bottom: 28px;
     padding-block: 12px;
-    overflow-x: auto;
+    flex-wrap: wrap;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    scrollbar-width: none;
+  }
+  /* On phones, one swipeable row beats three rows of sticky chips. */
+  @media (max-width: 760px) {
+    .filters {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
   }
   .filters button {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     flex: none;
-    padding: 8px 14px;
+    padding: 8px 12px;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text-muted);
     font: inherit;
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     font-weight: 550;
     cursor: pointer;
     transition:
