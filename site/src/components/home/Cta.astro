@@ -1,0 +1,70 @@
+---
+import { links } from "../../data/site";
+import { docsUrl } from "../../lib/url";
+import Icon from "../Icon.astro";
+import InstallCommand from "../InstallCommand.astro";
+---
+
+<section class="section cta-section" aria-labelledby="cta-title">
+  <div class="container">
+    <div class="cta">
+      <div class="glow" aria-hidden="true"></div>
+      <h2 class="section-title" id="cta-title">Generate documents you'd be happy to print.</h2>
+      <p class="section-lede">Install the package, then point your agent at the skill.</p>
+      <InstallCommand />
+      <div class="actions">
+        <a class="btn btn-primary" href={docsUrl("user/quickstart.html")}>
+          Read the quickstart <Icon name="arrow-right" />
+        </a>
+        <a class="btn btn-secondary" href={links.repo}>
+          <Icon name="github" /> Star on GitHub
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta-section {
+    padding-top: clamp(24px, 4vw, 48px);
+  }
+  .cta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(40px, 7vw, 80px) clamp(12px, 5vw, 64px);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    background:
+      linear-gradient(light-dark(rgb(255 255 255 / 0.7), rgb(6 11 22 / 0.55)), light-dark(rgb(255 255 255 / 0.7), rgb(6 11 22 / 0.55))),
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+      var(--bg-subtle);
+    text-align: center;
+    --grid: light-dark(rgb(15 23 42 / 0.06), rgb(148 163 184 / 0.08));
+  }
+  .glow {
+    position: absolute;
+    inset: auto 10% -60% 10%;
+    height: 120%;
+    z-index: -1;
+    background:
+      radial-gradient(closest-side at 35% 50%, rgb(37 99 235 / 0.22), transparent),
+      radial-gradient(closest-side at 65% 50%, rgb(16 185 129 / 0.18), transparent);
+    filter: blur(30px);
+  }
+  .section-title {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .section-lede {
+    margin-bottom: 28px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+</style>

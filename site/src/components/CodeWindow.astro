@@ -1,0 +1,82 @@
+---
+import { Code } from "astro:components";
+
+export interface CodeFile {
+  name: string;
+  lang: "python" | "yaml" | "diff" | "bash";
+  code: string;
+}
+
+interface Props {
+  files: readonly CodeFile[];
+  label?: string;
+}
+
+const { files, label } = Astro.props;
+---
+
+<figure class="window" aria-label={label}>
+  {
+    files.map((file, i) => (
+      <div class:list={["file", { next: i > 0 }]}>
+        <div class="bar">
+          {i === 0 && (
+            <span class="dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+          <span class="name">{file.name}</span>
+        </div>
+        <div class="scroll">
+          <Code code={file.code} lang={file.lang} theme="github-dark-default" />
+        </div>
+      </div>
+    ))
+  }
+</figure>
+
+<style>
+  .window {
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    box-shadow: var(--shadow-lg);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 42px;
+    padding-inline: 16px;
+    background: var(--code-surface);
+    border-bottom: 1px solid var(--code-border);
+  }
+  .next .bar {
+    border-top: 1px solid var(--code-border);
+  }
+  .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2a3a5c;
+  }
+  .name {
+    color: var(--code-muted);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+  .scroll {
+    padding: 18px 20px 20px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #2a3a5c transparent;
+  }
+</style>

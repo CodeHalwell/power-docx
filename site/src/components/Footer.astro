@@ -1,0 +1,139 @@
+---
+import { links, site, VERSION } from "../data/site";
+import { docsUrl, withBase } from "../lib/url";
+import Logo from "./Logo.astro";
+
+const columns = [
+  {
+    title: "Learn",
+    items: [
+      { label: "Quickstart", href: docsUrl("user/quickstart.html") },
+      { label: "User guide", href: docsUrl() },
+      { label: "Coding agents", href: docsUrl("user/agents.html") },
+      { label: "API reference", href: docsUrl("api/document.html") },
+    ],
+  },
+  {
+    title: "Project",
+    items: [
+      { label: "Examples", href: withBase("examples/") },
+      { label: "Roadmap", href: links.roadmap },
+      { label: "Changelog", href: links.changelog },
+      { label: "Contributing", href: links.contributing },
+    ],
+  },
+  {
+    title: "Elsewhere",
+    items: [
+      { label: "GitHub", href: links.repo },
+      { label: "PyPI", href: links.pypi },
+      { label: "Issues", href: links.issues },
+      { label: "power-pptx", href: links.powerPptx },
+    ],
+  },
+];
+---
+
+<footer class="site-footer">
+  <div class="container grid">
+    <div class="about">
+      <a class="brand" href={withBase()}>
+        <Logo size={26} />
+        <span>power-docx</span>
+      </a>
+      <p>
+        {site.tagline}. The actively maintained fork of <a href={links.upstream}>python-docx</a>,
+        originally created by Steve Canny.
+      </p>
+      <p class="meta">
+        v{VERSION} · Python {site.pythonVersions} · <a href={links.license}>{site.license} licence</a>
+      </p>
+    </div>
+
+    {
+      columns.map((col) => (
+        <nav aria-label={col.title}>
+          <h2>{col.title}</h2>
+          <ul>
+            {col.items.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))
+    }
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+    padding-block: 56px 64px;
+    font-size: 0.92rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    gap: 40px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    color: var(--text);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .about p {
+    max-width: 340px;
+    color: var(--text-muted);
+  }
+  .about a:not(.brand) {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
+  }
+  .meta {
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+  h2 {
+    margin-bottom: 14px;
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+  }
+  ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  nav a {
+    color: var(--text-muted);
+  }
+  nav a:hover {
+    color: var(--text);
+  }
+  @media (max-width: 820px) {
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .about {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 480px) {
+    .grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

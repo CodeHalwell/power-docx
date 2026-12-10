@@ -1,0 +1,167 @@
+---
+import Icon from "./Icon.astro";
+
+const managers = [
+  { id: "pip", label: "pip", command: "pip install power-docx" },
+  { id: "uv", label: "uv", command: "uv add power-docx" },
+] as const;
+---
+
+<div class="install" data-install>
+  <div class="switch" role="group" aria-label="Package manager">
+    {
+      managers.map((m, i) => (
+        <button type="button" data-manager={m.id} aria-pressed={i === 0 ? "true" : "false"}>
+          {m.label}
+        </button>
+      ))
+    }
+  </div>
+  <div class="line">
+    <code class="command">
+      <span class="prompt" aria-hidden="true">$</span>
+      {
+        managers.map((m, i) => (
+          <span data-command={m.id} hidden={i !== 0}>
+            {m.command}
+          </span>
+        ))
+      }
+    </code>
+    <button class="copy" type="button" data-copy aria-label="Copy install command">
+      <Icon name="copy" size={16} class="i-copy" />
+      <Icon name="check" size={16} class="i-done" />
+    </button>
+  </div>
+  <span class="visually-hidden" role="status" data-copy-status></span>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-install]").forEach((root) => {
+    const buttons = root.querySelectorAll<HTMLButtonElement>("[data-manager]");
+    const commands = root.querySelectorAll<HTMLElement>("[data-command]");
+    const copy = root.querySelector<HTMLButtonElement>("[data-copy]");
+    const status = root.querySelector<HTMLElement>("[data-copy-status]");
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const id = button.dataset["manager"];
+        buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+        commands.forEach((c) => (c.hidden = c.dataset["command"] !== id));
+      });
+    });
+
+    copy?.addEventListener("click", async () => {
+      const visible = [...commands].find((c) => !c.hidden);
+      if (!visible?.textContent) return;
+      try {
+        await navigator.clipboard.writeText(visible.textContent.trim());
+        copy.classList.add("done");
+        if (status) status.textContent = "Copied to clipboard";
+        window.setTimeout(() => {
+          copy.classList.remove("done");
+          if (status) status.textContent = "";
+        }, 1600);
+      } catch {
+        if (status) status.textContent = "Copy failed";
+      }
+    });
+  });
+</script>
+
+<style>
+  .install {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 5px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+  .switch {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--surface-2);
+  }
+  .switch button {
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .switch button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  /* Command + copy wrap below the switch together when space runs out. */
+  .line {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .command {
+    display: inline-flex;
+    gap: 10px;
+    min-width: 0;
+    padding: 0 8px 0 12px;
+    border: 0;
+    background: none;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .prompt {
+    color: var(--text-faint);
+    user-select: none;
+  }
+  .copy {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .copy:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .copy :global(.i-done),
+  .copy.done :global(.i-copy) {
+    display: none;
+  }
+  .copy.done :global(.i-done) {
+    display: block;
+    color: var(--accent);
+  }
+
+  @media (max-width: 480px) {
+    .command {
+      gap: 8px;
+      padding: 0 4px 0 8px;
+      font-size: 0.86rem;
+    }
+  }
+  @media (max-width: 359px) {
+    .command {
+      font-size: 0.8rem;
+    }
+  }
+</style>

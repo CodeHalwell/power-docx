@@ -1,0 +1,272 @@
+[
+  {
+    "slug": "01_quarterly_board_report",
+    "pages": 3,
+    "page_shown": 2,
+    "sections": 2,
+    "tables": 3,
+    "images": 1,
+    "comments": 1
+  },
+  {
+    "slug": "02_engineering_rfc",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 1,
+    "comments": 1
+  },
+  {
+    "slug": "03_commercial_invoice_and_sow",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 4,
+    "images": 0,
+    "comments": 0
+  },
+  {
+    "slug": "04_security_audit_briefing",
+    "pages": 1,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "05_research_whitepaper",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 2,
+    "tables": 1,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "06_product_launch_playbook",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 2,
+    "tables": 2,
+    "images": 1,
+    "comments": 1
+  },
+  {
+    "slug": "07_clinical_trial_protocol",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "08_executive_offer_letter",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 0,
+    "comments": 0
+  },
+  {
+    "slug": "09_incident_postmortem_memo",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 3,
+    "images": 1,
+    "comments": 1
+  },
+  {
+    "slug": "10_multilingual_global_handbook",
+    "pages": 3,
+    "page_shown": 1,
+    "sections": 3,
+    "tables": 3,
+    "images": 0,
+    "comments": 0
+  },
+  {
+    "slug": "11_executive_one_pager",
+    "pages": 1,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 3,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "12_modern_resume_cv",
+    "pages": 1,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 1,
+    "images": 0,
+    "comments": 0
+  },
+  {
+    "slug": "13_press_release",
+    "pages": 1,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 1,
+    "images": 0,
+    "comments": 0
+  },
+  {
+    "slug": "14_purchase_order",
+    "pages": 1,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 3,
+    "images": 0,
+    "comments": 0
+  },
+  {
+    "slug": "15_saas_customer_qbr",
+    "pages": 3,
+    "page_shown": 2,
+    "sections": 1,
+    "tables": 3,
+    "images": 1,
+    "comments": 1
+  },
+  {
+    "slug": "16_rfp_vendor_evaluation",
+    "pages": 3,
+    "page_shown": 1,
+    "sections": 3,
+    "tables": 4,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "17_api_developer_guide",
+    "pages": 3,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 4,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "18_marketing_case_study",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "19_quarterly_newsletter",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 5,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "20_onboarding_checklist",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 5,
+    "images": 0,
+    "comments": 0
+  },
+  {
+    "slug": "21_master_services_agreement",
+    "pages": 3,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 4,
+    "images": 0,
+    "comments": 3
+  },
+  {
+    "slug": "22_multi_page_financial_ledger",
+    "pages": 3,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 0,
+    "comments": 0
+  },
+  {
+    "slug": "23_architecture_runbook",
+    "pages": 3,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 1,
+    "comments": 0
+  },
+  {
+    "slug": "24_yaml_board_deck_brief",
+    "pages": 3,
+    "page_shown": 1,
+    "sections": 2,
+    "tables": 2,
+    "images": 2,
+    "comments": 1
+  },
+  {
+    "slug": "25_product_catalog_sheet",
+    "pages": 2,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 6,
+    "comments": 0
+  },
+  {
+    "slug": "26_annual_sustainability_report",
+    "pages": 4,
+    "page_shown": 2,
+    "sections": 2,
+    "tables": 2,
+    "images": 3,
+    "comments": 0
+  },
+  {
+    "slug": "27_academic_thesis_chapter",
+    "pages": 4,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 2,
+    "images": 2,
+    "comments": 0
+  },
+  {
+    "slug": "28_merger_due_diligence_report",
+    "pages": 3,
+    "page_shown": 1,
+    "sections": 3,
+    "tables": 5,
+    "images": 1,
+    "comments": 4
+  },
+  {
+    "slug": "29_enterprise_training_manual",
+    "pages": 5,
+    "page_shown": 1,
+    "sections": 1,
+    "tables": 4,
+    "images": 2,
+    "comments": 0
+  },
+  {
+    "slug": "30_full_capability_compendium",
+    "pages": 7,
+    "page_shown": 1,
+    "sections": 6,
+    "tables": 6,
+    "images": 6,
+    "comments": 2
+  }
+]

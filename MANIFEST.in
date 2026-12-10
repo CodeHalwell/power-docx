@@ -10,6 +10,7 @@ graft examples
 graft ref/xsd
 graft typings
 graft .claude/skills/power-docx
+graft site/src/snippets
 prune docs/.build
 prune features/_scratch
 recursive-exclude examples *.docx *.pdf *.png

@@ -1,0 +1,111 @@
+---
+import { docsUrl } from "../../lib/url";
+import Icon from "../Icon.astro";
+import Terminal, { type Line } from "../Terminal.astro";
+
+// Real output from `power-docx lint` on the document built in the Lint & tidy sample.
+const lines: Line[] = [
+  { kind: "cmd", text: "power-docx lint report.docx" },
+  { kind: "out", text: "report.docx:" },
+  { kind: "out", text: "  Found 3 issue(s) (1 error(s), 2 warning(s), 0 info)." },
+  {
+    kind: "warning",
+    text: "    - [WARNING] OrphanHeading (section 0, paragraph 0): Heading 'Quarterly Summary' does not have keep_with_next enabled and may be orphaned at the bottom of a page.",
+  },
+  {
+    kind: "error",
+    text: "    - [ERROR] TableTooWide (section 0, table 0): Table is 648.0pt wide, exceeding section 0 text column width 432.0pt by 216.0pt.",
+  },
+  {
+    kind: "warning",
+    text: "    - [WARNING] WidowLine (section 0, paragraph 2): Body paragraph has widow_control explicitly disabled; single orphan or widow lines may split across page boundaries.",
+  },
+  { kind: "gap" },
+  { kind: "cmd", text: "power-docx lint report.docx --fix" },
+  { kind: "out", text: "report.docx:" },
+  { kind: "out", text: "  Applied 3 fix(es):" },
+  { kind: "fix", text: "    * Set keep_with_next=True on heading paragraph 0." },
+  { kind: "fix", text: "    * Clamped table 0 in section 0 from 648.0pt to 432.0pt." },
+  { kind: "fix", text: "    * Set widow_control=True on paragraph 2." },
+  { kind: "muted", text: "  Wrote tidied document to report.docx" },
+  { kind: "ok", text: "  No issues found." },
+];
+
+const points = [
+  { term: "JSON and SARIF 2.1.0", desc: "for agent loops and GitHub code scanning" },
+  { term: "Exit codes 0 / 1 / 2", desc: "clean, issues at --fail-on, unreadable file" },
+  { term: "--fix", desc: "writes the tidied file atomically, in place or to --output" },
+];
+---
+
+<section class="section" aria-labelledby="cli-title">
+  <div class="container grid">
+    <div class="copy">
+      <p class="eyebrow"><Icon name="terminal" size={15} /> Command line</p>
+      <h2 class="section-title" id="cli-title">Lint documents in CI, like code.</h2>
+      <p class="section-lede">
+        Point <code>power-docx lint</code> at anything that produces .docx files: a report
+        pipeline, a template repo or an agent's output folder. It reads the same rules as
+        <code>doc.lint()</code> and exits non-zero when something needs a human.
+      </p>
+      <dl>
+        {
+          points.map((p) => (
+            <div>
+              <dt>{p.term}</dt>
+              <dd>{p.desc}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <a class="link" href={docsUrl("user/lint.html")}>
+        Lint, tidy and audit guide <Icon name="arrow-right" size={14} />
+      </a>
+    </div>
+    <Terminal title="zsh — report-pipeline" lines={lines} />
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: clamp(32px, 6vw, 72px);
+    align-items: center;
+  }
+  .eyebrow :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+  dl {
+    display: grid;
+    gap: 14px;
+    margin: 28px 0;
+  }
+  dl div {
+    padding-left: 14px;
+    border-left: 2px solid var(--border-strong);
+  }
+  dt {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+  dd {
+    margin: 2px 0 0;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

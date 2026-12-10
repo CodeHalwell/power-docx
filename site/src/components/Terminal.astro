@@ -1,0 +1,110 @@
+---
+export type LineKind = "cmd" | "out" | "muted" | "error" | "warning" | "ok" | "fix" | "gap";
+
+export interface Line {
+  kind: LineKind;
+  text?: string;
+}
+
+interface Props {
+  title: string;
+  lines: readonly Line[];
+}
+
+const { title, lines } = Astro.props;
+
+const escape = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// Built as a string: inside <pre>, template indentation would become visible whitespace.
+const html = lines
+  .map((line) => {
+    if (line.kind === "gap") return `<span class="line gap"></span>`;
+    const prompt = line.kind === "cmd" ? `<span class="prompt" aria-hidden="true">$ </span>` : "";
+    return `<span class="line ${line.kind}">${prompt}${escape(line.text ?? "")}</span>`;
+  })
+  .join("");
+---
+
+<figure class="term">
+  <figcaption class="bar">
+    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="title">{title}</span>
+  </figcaption>
+  <pre><code set:html={html} /></pre>
+</figure>
+
+<style>
+  .term {
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    box-shadow: var(--shadow-lg);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 42px;
+    padding-inline: 16px;
+    background: var(--code-surface);
+    border-bottom: 1px solid var(--code-border);
+  }
+  .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2a3a5c;
+  }
+  .title {
+    color: var(--code-muted);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+  pre {
+    margin: 0;
+    padding: 18px 20px 22px;
+    overflow-x: auto;
+    color: var(--code-text);
+    font-size: 0.8rem;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  pre :global(.line) {
+    display: block;
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
+  pre :global(.gap) {
+    height: 0.9em;
+  }
+  pre :global(.cmd) {
+    color: #f1f5f9;
+    font-weight: 600;
+  }
+  pre :global(.prompt) {
+    color: #34d399;
+  }
+  pre :global(.muted) {
+    color: var(--code-muted);
+  }
+  pre :global(.error) {
+    color: #fca5a5;
+  }
+  pre :global(.warning) {
+    color: #fcd34d;
+  }
+  pre :global(.ok) {
+    color: #6ee7b7;
+  }
+  pre :global(.fix) {
+    color: #93c5fd;
+  }
+</style>

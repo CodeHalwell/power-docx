@@ -1,0 +1,189 @@
+---
+import { links, site, VERSION } from "../../data/site";
+import { docsUrl, withBase } from "../../lib/url";
+import Icon from "../Icon.astro";
+import InstallCommand from "../InstallCommand.astro";
+import PageDiagram from "../PageDiagram.astro";
+---
+
+<section class="hero">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="container inner">
+    <div class="copy">
+      <a class="announce" href={links.changelog}>
+        <span class="tag">v{VERSION}</span>
+        <span>Page-aware authoring has landed</span>
+        <Icon name="arrow-right" size={14} />
+      </a>
+
+      <h1>
+        Word documents that know <span class="gradient-text">where the page ends.</span>
+      </h1>
+
+      <p class="lede">
+        <strong>power-docx</strong> is the actively maintained fork of python-docx, rebuilt for
+        coding agents. Measure the text column, fit tables and images to it, lint what slipped
+        through and validate against the OOXML schema, all before you save.
+      </p>
+
+      <InstallCommand />
+
+      <div class="ctas">
+        <a class="btn btn-primary" href={docsUrl("user/quickstart.html")}>
+          Get started <Icon name="arrow-right" />
+        </a>
+        <a class="btn btn-secondary" href={withBase("examples/")}>Browse 30 examples</a>
+      </div>
+
+      <ul class="facts">
+        <li>Python {site.pythonVersions}</li>
+        <li>Pure Python on lxml + Pillow</li>
+        <li>{site.license} licence</li>
+      </ul>
+    </div>
+
+    <div class="visual">
+      <PageDiagram />
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(48px, 8vw, 96px) clamp(64px, 9vw, 112px);
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .backdrop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: -1px -1px;
+    mask-image: radial-gradient(ellipse 80% 70% at 70% 35%, #000 25%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 70% 35%, #000 25%, transparent 75%);
+    --grid: light-dark(rgb(15 23 42 / 0.055), rgb(148 163 184 / 0.07));
+  }
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    width: 760px;
+    height: 620px;
+    right: -120px;
+    top: -60px;
+    background:
+      radial-gradient(closest-side, light-dark(rgb(37 99 235 / 0.16), rgb(59 130 246 / 0.28)), transparent),
+      radial-gradient(closest-side at 70% 75%, light-dark(rgb(16 185 129 / 0.14), rgb(16 185 129 / 0.2)), transparent);
+    filter: blur(20px);
+  }
+
+  .inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: center;
+    gap: clamp(40px, 6vw, 80px);
+  }
+
+  .announce {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+    padding: 5px 12px 5px 5px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.2s var(--ease);
+  }
+  .announce:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 650;
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 1.4rem + 4.2vw, 4.35rem);
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    font-weight: 750;
+  }
+
+  .lede {
+    max-width: 560px;
+    margin-block: 24px 32px;
+    color: var(--text-muted);
+    font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem);
+    line-height: 1.65;
+  }
+  .lede strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-faint);
+    font-size: 0.85rem;
+  }
+  .facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .facts li::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .visual {
+    padding-inline: 4%;
+  }
+
+  @media (max-width: 980px) {
+    .inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .visual {
+      max-width: 520px;
+      margin-inline: auto;
+      width: 100%;
+    }
+  }
+</style>

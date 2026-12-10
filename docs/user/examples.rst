@@ -160,8 +160,9 @@ Building and hosting the documentation
 
 The documentation is built with Sphinx (using the ``furo`` theme, with
 automatic fallback to ``alabaster``) and published to **GitHub Pages**
-(``https://codehalwell.github.io/power-docx/``) via
-``.github/workflows/pages.yml``. To build locally::
+(``https://codehalwell.github.io/power-docx/docs/``) via
+``.github/workflows/pages.yml``, underneath the Astro landing site in
+``site/`` (``https://codehalwell.github.io/power-docx/``). To build locally::
 
     pip install -e . sphinx furo
     sphinx-build -b html docs docs/.build/html

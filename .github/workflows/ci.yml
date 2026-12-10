@@ -52,7 +52,7 @@ jobs:
           python -m pip install ruff
 
       - name: Ruff lint
-        run: ruff check src tests features examples
+        run: ruff check src tests features examples site
 
   typecheck:
     name: pyright (strict)
@@ -92,6 +92,29 @@ jobs:
 
       - name: Build HTML docs
         run: sphinx-build -W --keep-going -b html docs docs/.build/html
+
+  site:
+    name: landing site (astro check + build)
+    runs-on: ubuntu-latest
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install site dependencies
+        run: npm ci
+
+      - name: Type-check and build
+        run: npm run build
 
   minimum-deps:
     name: pytest + behave (oldest supported dependencies)

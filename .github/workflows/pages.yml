@@ -1,16 +1,21 @@
-name: Deploy Docs Site to GitHub Pages
+name: Deploy Site to GitHub Pages
+
+# One Pages artifact, two builds:
+#   /power-docx/        -> Astro landing site (site/)
+#   /power-docx/docs/   -> Sphinx user guide + API reference (docs/)
 
 on:
   push:
     branches: [master]
     paths:
       - "docs/**"
+      - "site/**"
       - "src/power_docx/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 # Mirror power-pptx's least-privilege split: the build job runs untrusted
-# Python package installs with read-only permissions; only the deploy job
+# package installs with read-only permissions; only the deploy job
 # receives pages:write + id-token:write.
 permissions:
   contents: read
@@ -21,11 +26,13 @@ concurrency:
 
 jobs:
   build:
-    name: Build Sphinx HTML docs
+    name: Build landing site + Sphinx docs
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: read
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,10 +48,27 @@ jobs:
           python -m pip install -e .
           python -m pip install "sphinx>=7.4.0" "furo>=2024.8.6"
 
-      - name: Build HTML documentation
+      - name: Build Sphinx HTML documentation
+        run: sphinx-build -b html docs docs/.build/html
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Build Astro site
+        working-directory: site
         run: |
-          sphinx-build -b html docs docs/.build/html
-          touch docs/.build/html/.nojekyll
+          npm ci
+          npm run build
+
+      - name: Assemble Pages artifact
+        run: |
+          mkdir -p site/dist/docs
+          cp -R docs/.build/html/. site/dist/docs/
+          touch site/dist/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -52,7 +76,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs/.build/html
+          path: site/dist
 
   deploy:
     name: Deploy to GitHub Pages
