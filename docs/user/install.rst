@@ -3,36 +3,42 @@
 Installing
 ==========
 
-.. note:: python-docx versions 0.3.0 and later are not API-compatible with
-   prior versions.
-
-|docx| is hosted on PyPI, so installation is relatively simple, and just
-depends on what installation utilities you have installed.
-
-|docx| may be installed with ``pip`` if you have it available::
+|docx| is hosted on PyPI as ``power-docx`` and installs with ``pip`` (or any
+PyPI-compatible installer such as ``uv``)::
 
     pip install power-docx
 
-|docx| can also be installed using ``easy_install``, although this is
-discouraged::
+The package is imported as ``power_docx``::
 
-    easy_install power-docx
+    from power_docx import Document
 
-If neither ``pip`` nor ``easy_install`` is available, it can be installed
-manually by downloading the distribution from PyPI, unpacking the tarball,
-and running ``setup.py``::
+.. note:: |docx| is the actively-maintained fork of ``python-docx``. Because the
+   import package is ``power_docx`` rather than ``docx``, the two can be
+   installed side-by-side. When migrating code from ``python-docx``, replace
+   ``docx`` with ``power_docx`` in imports.
 
-    tar xvzf power-docx-{version}.tar.gz
-    cd power-docx-{version}
-    python setup.py install
 
-|docx| depends on the ``lxml`` package. Both ``pip`` and ``easy_install``
-will take care of satisfying those dependencies for you, but if you use this
-last method you will need to install those yourself.
+Optional extras
+---------------
+
+YAML support for :func:`power_docx.compose.from_yaml` and YAML design tokens
+needs ``PyYAML``, available as an extra::
+
+    pip install "power-docx[yaml]"
+
+Rendering pages to PDF/PNG (:doc:`render`) uses external tools that are not
+installed by ``pip``: LibreOffice for docx-to-PDF conversion and either
+Poppler's ``pdftoppm`` or the ``pypdfium2`` package for rasterizing pages.
+Everything else works without them.
 
 
 Dependencies
 ------------
 
-* Python 2.6, 2.7, 3.3, or 3.4
-* lxml >= 2.3.2
+* Python 3.10 or later
+* lxml >= 4.6.4 (excluding 5.0.0, 5.0.1, and 5.1.0, which cannot parse a
+  ``str`` containing an XML declaration)
+* Pillow >= 10.3.0
+* typing_extensions >= 4.9.0
+
+``pip`` takes care of installing these for you.

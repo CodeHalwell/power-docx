@@ -72,6 +72,8 @@ rst_epilog = """
 
 .. |_Body| replace:: :class:`._Body`
 
+.. |CollectionFace| replace:: :class:`.CollectionFace`
+
 .. |_Cell| replace:: :class:`._Cell`
 
 .. |_CharacterStyle| replace:: :class:`.CharacterStyle`
@@ -134,6 +136,8 @@ rst_epilog = """
 
 .. |LatentStyles| replace:: :class:`.LatentStyles`
 
+.. |KeyError| replace:: :exc:`KeyError`
+
 .. |Length| replace:: :class:`.Length`
 
 .. |None| replace:: :class:`.None`
@@ -183,6 +187,8 @@ rst_epilog = """
 .. |StylesPart| replace:: :class:`.StylesPart`
 
 .. |Table| replace:: :class:`.Table`
+
+.. |Theme| replace:: :class:`power_docx.theme.Theme`
 
 .. |_TableStyle| replace:: :class:`._TableStyle`
 

@@ -9,6 +9,7 @@ Usage::
     power-docx lint report.docx --fix --output clean.docx # write tidied copy
 
 Exit status:
+
 * ``0`` — clean (no issues at or above ``--fail-on``).
 * ``1`` — one or more issues at or above ``--fail-on``.
 * ``2`` — CLI usage error, or a document could not be read or written.

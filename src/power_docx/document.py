@@ -134,6 +134,7 @@ class Document(ElementProxy):
         {level}`. Raises |ValueError| if `level` is outside the range 0-9.
 
         Optional pagination controls (keyword-only):
+
         * `keep_with_next`: explicitly set ``<w:keepNext/>`` on the heading.
         * `page_break_before`: start the heading at the top of a new page
           (``<w:pageBreakBefore/>``) without inserting an empty break paragraph.
@@ -215,6 +216,7 @@ class Document(ElementProxy):
         if no value is specified, as is often the case.
 
         Column-safe bounds:
+
         * Pass ``fit_to_width=True`` to clamp the picture proportionally to
           :attr:`content_width` (never upscaling images that already fit).
         * Pass ``max_width`` and/or ``max_height`` to clamp proportionally to
@@ -270,6 +272,7 @@ class Document(ElementProxy):
         enumeration, and defaults to ``WD_SECTION.NEW_PAGE`` if not provided.
 
         Optional keyword arguments:
+
         * `orientation`: flip the new section to ``WD_ORIENT.PORTRAIT`` or
           ``WD_ORIENT.LANDSCAPE`` (swapping page dimensions as needed).
         * `page_size`: apply a :class:`~power_docx.layout.PageSize` preset or
@@ -308,6 +311,7 @@ class Document(ElementProxy):
         the table inherits the default table style of the document.
 
         Optional column-sizing controls (all keyword-only):
+
         * `width`: explicit total table width (defaults to :attr:`content_width`
           when `col_ratios` is supplied).
         * `col_widths`: explicit per-column widths (sets fixed layout, grid

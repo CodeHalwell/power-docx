@@ -18,7 +18,7 @@ refs #
   (`src/power_docx/skill/`) and `.claude/skills/` mirror updated in sync.
 - [ ] `uv run pytest -q tests` passes locally.
 - [ ] `uv run behave --stop` passes locally.
-- [ ] `uv run ruff check src tests features` passes locally.
+- [ ] `uv run ruff check src tests features examples` passes locally.
 - [ ] No new `pyright` errors.
 
 ## Test notes

@@ -1,4 +1,4 @@
-![power-docx — Page-Aware Word Documents from Python](docs/_static/img/power-docx-banner.jpg)
+![power-docx — Page-Aware Word Documents from Python](https://raw.githubusercontent.com/CodeHalwell/power-docx/master/docs/_static/img/power-docx-banner.jpg)
 
 # power-docx
 
@@ -16,7 +16,7 @@ It is a pure-Python library for creating, reading, and updating Microsoft Word
   `typing_extensions` (optional `PyYAML` extra `power-docx[yaml]` for YAML specs
   and tokens).
 - Built for **page-aware authoring** — the [`power-pptx`](https://github.com/CodeHalwell/power-pptx)
-  agentic workflow applied to Word flow layout (see [ROADMAP.md](ROADMAP.md)).
+  agentic workflow applied to Word flow layout (see [ROADMAP.md](https://github.com/CodeHalwell/power-docx/blob/master/ROADMAP.md)).
 
 ## What's included
 
@@ -90,12 +90,12 @@ doc.save("quarterly-summary.docx")
 ```bash
 power-docx lint report.docx --format sarif       # lint in CI (0 clean / 1 issues / 2 error)
 power-docx review report.docx --out-dir ./out    # render pages + contact sheets + audit bundle
-python examples/real_world/build_all.py          # build & validate all 10 real-world showcases
+python examples/real_world/build_all.py          # build & validate all 30 real-world showcases
 python examples/starter_pack/build_preview.py    # build memo/report/letter starter previews
 python examples/from_spec_report/generate_report.py  # YAML spec -> validated .docx report
 python examples/stress_test/_harness.py          # run the Phase 2–8 stress-test suite
 ```
 
-See [`examples/`](examples/) for complete runnable scripts and the
+See [`examples/`](https://github.com/CodeHalwell/power-docx/tree/master/examples) for complete runnable scripts and the
 [power-docx documentation](https://codehalwell.github.io/power-docx/) (hosted on
 GitHub Pages) for full user guides and API reference.

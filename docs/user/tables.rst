@@ -124,7 +124,7 @@ row headings, but no top-left cell (position 0, 0), such as this XOR truth table
   | F | T | F |
   +---+---+---+
 
-In `python-docx`, omitted cells in a |_Row| object are represented by the ``.grid_cols_before`` and
+In |docx|, omitted cells in a |_Row| object are represented by the ``.grid_cols_before`` and
 ``.grid_cols_after`` properties. In the example above, for the first row, ``.grid_cols_before``
 would equal ``1`` and ``.grid_cols_after`` would equal ``0``.
 
@@ -134,11 +134,11 @@ important when trying to produce a uniform representation (e.g. a 2D array) for 
 table.
 
 
-Concept: `python-docx` approximates uniform tables by default
+Concept: |docx| approximates uniform tables by default
 -------------------------------------------------------------
 
 To accurately represent an arbitrary table would require a complex graph data structure. Navigating
-this data structure would be at least as complex as navigating the `python-docx` object graph for a
+this data structure would be at least as complex as navigating the |docx| object graph for a
 table. When extracting content from a collection of arbitrary Word files, such as for indexing the
 document, it is common to choose a simpler data structure and *approximate* the table in that
 structure.
