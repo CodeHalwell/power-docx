@@ -17,7 +17,7 @@ The procedure is simple:
 
 A comment can only be added to the main document. A comment cannot be added in a header,
 a footer, or within a comment. A comment _can_ be added to a footnote or endnote, but
-those are not yet supported by *python-docx*.
+those are not yet supported by |docx|.
 
 **Comment Anatomy.** Each comment has two parts, the *comment-reference* and the
 *comment-content*:
@@ -71,10 +71,10 @@ microseconds).
 **Additional Features.** Later versions of Word allow a comment to be *resolved*. A
 comment in this state will appear grayed-out in the Word UI. Later versions of Word also
 allow a comment to be *replied to*, forming a *comment thread*. Neither of these
-features is supported by the initial implementation of comments in *python-docx*.
+features is supported by the initial implementation of comments in |docx|.
 
 **Applicability.** Note that comments cannot be added to a header or footer and cannot
-be nested inside a comment itself. In general the *python-docx* API will not allow these
+be nested inside a comment itself. In general the |docx| API will not allow these
 operations but if you outsmart it then the resulting comment will either be silently
 removed or trigger a repair error when the document is loaded by Word.
 
@@ -131,7 +131,7 @@ The comments collection supports random access to a comment by its id::
 Adding rich content to a comment
 --------------------------------
 
-A comment is a _block-item container_, just like the document body or a table cell, so
+A comment is a *block-item container*, just like the document body or a table cell, so
 it can contain any content that can appear in those places. It does not contain
 page-layout sections and cannot contain a comment reference, but it can contain multiple
 paragraphs and/or tables, and runs within paragraphs can have emphasis such as bold or

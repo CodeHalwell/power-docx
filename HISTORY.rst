@@ -6,6 +6,10 @@ Release History
 Unreleased
 ++++++++++
 
+
+2.0.0 (2026-12-10)
+++++++++++++++++++
+
 - Rename the distribution to ``power-docx`` and the top-level package to
   ``power_docx`` (2.0.0), so the fork installs side-by-side with upstream
   ``python-docx``. Replace ``docx`` with ``power_docx`` in imports.
@@ -13,7 +17,7 @@ Unreleased
   contribution guide, a pull-request template, and GitHub Actions CI;
   remove the legacy ``.travis.yml``.
 - Ship a bundled coding-agent skill under ``src/power_docx/skill/``
-  (``SKILL.md`` + 8 topic guides under ``references/``), mirrored at
+  (``SKILL.md`` + 14 topic guides under ``references/``), mirrored at
   ``.claude/skills/power-docx/``, with ``power_docx.skill.install_skill()`` /
   ``skill_root()``, ``python -m power_docx.skill`` / ``power-docx-skill`` CLI
   (with refuse-to-clobber guards), and a ``Coding agents`` user guide.
@@ -144,6 +148,24 @@ Unreleased
   on unlinked subsequent sections unless explicitly configured; and
   (5) ``make_contact_sheets()`` tightly frames landscape page thumbnails instead
   of letterboxing them inside portrait slots.
+- Tighten packaging for the first PyPI release: raise the ``lxml`` floor to
+  ``>=4.6.4`` (the first release with Python 3.10 wheels; the previous
+  ``>=3.1.0`` floor could not be installed) and exclude ``lxml`` 5.0.0, 5.0.1,
+  and 5.1.0, which fail to parse ``str`` XML carrying an XML declaration; switch
+  to an SPDX ``license = "MIT"`` expression (``setuptools>=77``); make the sdist
+  self-contained (``examples/``, ``ref/xsd/``, ``typings/``, and the skill
+  mirror, so its test suite runs from an unpacked tarball); and use absolute
+  links in ``README.md`` so the banner and links render on PyPI.
+- Add ``power-docx --version`` (``-V``).
+- Add API reference pages for ``power_docx.layout``, ``lint``, ``audit``,
+  ``text.fonts``, ``text.measurement``, ``compose``, ``design``, ``theme``,
+  ``render``, ``review``, ``validation``, and ``skill``; rewrite the
+  installation guide for Python 3.10+; fix all Sphinx build warnings; and build
+  docs with ``-W`` (warnings as errors) in CI.
+- Add CI jobs that run the suite against the oldest supported dependency
+  versions and that build, ``twine check``, and smoke-test the wheel; add a
+  ``release.yml`` workflow publishing to PyPI via trusted publishing when a
+  GitHub Release is created.
 
 
 1.2.0 (2025-06-16)

@@ -359,6 +359,7 @@ class DocumentLintReport:
         """Apply safe, non-destructive fixes for issues in this report.
 
         Safe fixes applied:
+
         * :class:`TableTooWide` — scales table columns proportionally to fit
           the section's text column via :meth:`Table.fit_to_width`.
         * :class:`ImageTooWide` — scales oversized inline images down

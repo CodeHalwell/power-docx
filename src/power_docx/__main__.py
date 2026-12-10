@@ -5,6 +5,7 @@ Usage::
     power-docx lint FILE [FILE ...] [--format text|json|sarif] [--fix]
     power-docx review FILE [FILE ...] [--out-dir DIR] [--dpi 150] [--no-render]
     power-docx skill [path | install [TARGET]]
+    power-docx --version
 """
 
 from __future__ import annotations
@@ -22,7 +23,8 @@ Commands:
 
 Run 'power-docx lint --help' for report formats, exit codes, and --fix options.
 Run 'power-docx review --help' for rendering, contact sheet, and audit bundle options.
-Run 'power-docx skill --help' for skill installation options."""
+Run 'power-docx skill --help' for skill installation options.
+Run 'power-docx --version' to print the installed power-docx version."""
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -39,6 +41,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         from power_docx.skill.__main__ import main as skill_main
 
         return skill_main(args[1:])
+    if args and args[0] in {"-V", "--version"}:
+        from power_docx import __version__
+
+        print(f"power-docx {__version__}")
+        return 0
     if not args or args[0] in {"-h", "--help"}:
         print(_USAGE)
         return 0

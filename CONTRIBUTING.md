@@ -95,6 +95,27 @@ Per `ROADMAP.md`, PRs should be small. Each PR should carry:
   skill copy under `src/power_docx/skill/` and the mirror under
   `.claude/skills/` (from ROADMAP Phase 1 on).
 
+## Releasing
+
+Releases are published to PyPI by `.github/workflows/release.yml` using PyPI
+trusted publishing (no API token is stored in the repository).
+
+1. Set `__version__` in `src/power_docx/__init__.py`.
+2. In `HISTORY.rst`, rename the `Unreleased` heading to
+   `X.Y.Z (YYYY-MM-DD)` and start a fresh `Unreleased` section above it.
+3. Merge to `master` with CI green, including the `minimum-deps` and
+   `package` jobs.
+4. Create a GitHub Release whose tag is `vX.Y.Z`. The workflow checks that the
+   tag matches `__version__`, builds the sdist and wheel, runs `twine check`,
+   and uploads them to PyPI.
+
+To check a build locally without publishing:
+
+```bash
+uv build
+uv run twine check --strict dist/*
+```
+
 ## Commit messages
 
 Follow the existing style. The first line is a short imperative summary

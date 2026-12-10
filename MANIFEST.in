@@ -1,11 +1,20 @@
-include HISTORY.rst LICENSE README.md tox.ini
+include AGENTS.md CLAUDE.md CONTRIBUTING.md HISTORY.rst LICENSE README.md ROADMAP.md
+include pyright-ci.json tox.ini
 include requirements*.txt
 graft src/power_docx/templates
 graft src/power_docx/skill
 graft features
 graft tests
 graft docs
+graft examples
+graft ref/xsd
+graft typings
+graft .claude/skills/power-docx
 prune docs/.build
+prune features/_scratch
+recursive-exclude examples *.docx *.pdf *.png
+recursive-exclude examples/*/_out *
+prune examples/_out
 global-exclude .DS_Store
 global-exclude __pycache__
 global-exclude *.py[co]

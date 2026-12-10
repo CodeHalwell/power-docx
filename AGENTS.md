@@ -75,7 +75,7 @@ src/power_docx/        # the library (importable package)
   skill/               # bundled coding-agent skill (SKILL.md + references/ + CLI)
   templates/           # default.docx used by Document()
 
-examples/              # real_world/ (10-doc bank), starter_pack/, from_spec_report/, stress_test/
+examples/              # real_world/ (30-doc bank), starter_pack/, from_spec_report/, stress_test/
 tests/                 # pytest unit & integration tests (tests/integration/ release gate)
 features/              # Gherkin acceptance tests (run via behave)
 docs/                  # Sphinx documentation (user/, dev/, api/) deployed to GitHub Pages
@@ -104,7 +104,7 @@ uv run behave --stop            # Gherkin acceptance tests under features/
 # lint + type-check + docs
 uv run ruff check src tests features examples
 uv run pyright -p pyright-ci.json  # CI-gated strict mode (all clean src/ + Phase 1-9 tests)
-uv run sphinx-build -b html docs docs/.build/html
+uv run sphinx-build -W --keep-going -b html docs docs/.build/html
 ```
 
 - pytest discovers test classes named `Test`/`Describe` and functions prefixed
@@ -122,8 +122,16 @@ A PR must keep all of these green:
 3. **typecheck** — `pyright -p pyright-ci.json` in strict mode (auto-includes
    every new module under `src/power_docx/` while tracking legacy upstream
    exclusions to burn down).
-4. **docs** — `sphinx-build -b html docs docs/.build/html` (published to GitHub
+4. **docs** — `sphinx-build -W --keep-going -b html docs docs/.build/html` (published to GitHub
    Pages on `master` via `.github/workflows/pages.yml`).
+5. **minimum-deps** — `pytest` and `behave` on Python 3.10 against the oldest
+   dependency versions declared in `pyproject.toml`. If you raise a floor
+   there, raise the pins in this job (and `requirements.txt`) to match.
+6. **package** — builds the sdist and wheel, runs `twine check --strict`, and
+   smoke-tests the installed wheel.
+
+Releases are cut by `.github/workflows/release.yml` (PyPI trusted publishing on
+a GitHub Release tagged `vX.Y.Z`); see "Releasing" in `CONTRIBUTING.md`.
 
 ## Conventions
 

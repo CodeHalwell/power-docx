@@ -9,6 +9,7 @@ is raised with clear installation instructions and the ``POWER_DOCX_SOFFICE``
 environment variable hint.
 
 Security & hygiene:
+
 * Each LibreOffice invocation gets a private temporary ``UserInstallation``
   profile seeded with ``BlockUntrustedRefererLinks=true``,
   ``MacroSecurityLevel=3``, and ``DisableMacrosExecution=true`` so untrusted
@@ -102,6 +103,7 @@ def find_soffice(soffice_bin: str | os.PathLike[str] | None = None) -> str | Non
     """Locate the LibreOffice ``soffice`` executable, or return ``None`` if not found.
 
     Search order:
+
     1. Explicit *soffice_bin* argument (if provided; raises :class:`RendererUnavailable`
        if it does not resolve to an executable file).
     2. ``POWER_DOCX_SOFFICE`` environment variable (raises :class:`RendererUnavailable`

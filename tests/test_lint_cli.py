@@ -119,3 +119,10 @@ class DescribeLintCli:
         assert cli_main(["lint", str(clean)]) == EXIT_CLEAN
         assert cli_main(["skill", "path"]) == 0
         assert cli_main(["unknown-cmd"]) == EXIT_USAGE
+
+    @pytest.mark.parametrize("flag", ["--version", "-V"])
+    def it_prints_the_installed_version(self, flag: str, capsys: pytest.CaptureFixture[str]):
+        from power_docx import __version__
+
+        assert cli_main([flag]) == 0
+        assert capsys.readouterr().out.strip() == f"power-docx {__version__}"

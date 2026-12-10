@@ -110,6 +110,14 @@ API Documentation
    api/shape
    api/dml
    api/shared
+   api/layout
+   api/measurement
+   api/lint
+   api/compose
+   api/design
+   api/render
+   api/validation
+   api/skill
    api/enum/index
 
 
